@@ -1,0 +1,37 @@
+{
+  "config": {
+    "step": {
+      "user": {
+        "title": "Aggiungi Ariabox",
+        "data": {
+          "name": "Nome dispositivo",
+          "host": "Indirizzo IP",
+          "port": "Porta TCP",
+          "slave": "Slave Modbus",
+          "interval": "Intervallo aggiornamento (secondi)",
+          "second_compressor": "Secondo compressore"
+        }
+      },
+      "reconfigure": {
+        "title": "Modifica Ariabox",
+        "data": {
+          "name": "Nome dispositivo",
+          "host": "Indirizzo IP",
+          "port": "Porta TCP",
+          "slave": "Slave Modbus",
+          "interval": "Intervallo aggiornamento (secondi)",
+          "second_compressor": "Secondo compressore"
+        }
+      }
+    },
+    "abort": {
+      "already_configured": "Dispositivo già configurato",
+      "reconfigure_successful": "Configurazione aggiornata"
+    },
+    "error": {
+      "cannot_connect": "Connessione Modbus non riuscita",
+      "cannot_read": "Registro temperatura 30006 non leggibile",
+      "duplicate": "Indirizzo, porta e slave già configurati"
+    }
+  }
+}

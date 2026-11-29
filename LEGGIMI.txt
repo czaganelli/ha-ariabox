@@ -1,0 +1,10 @@
+ARIABOX MODBUS 0.2.0
+Aggiornamento: backup, sovrascrivere custom_components/ariabox, riavviare HA.
+Impostazioni > Dispositivi e servizi > Ariabox Modbus > menu della singola voce > Riconfigura.
+Le voci esistenti conservano entry_id e unique_id delle entità originali.
+Il nome personalizzato manualmente nel registro dispositivi o entità ha precedenza.
+Il test legge il registro input 30006, senza scrivere comandi.
+Secondo compressore: opzionale, registri input 32008 e holding 32003.
+Disabilitandolo si rimuovono le due entità opzionali dal registro; eventuali personalizzazioni di queste due entità possono andare perse.
+PyModbus 3.13.1 mantenuto. Registri e comandi originali invariati.
+Test: sintassi Python, JSON, integrità ZIP; non eseguito su HA reale.

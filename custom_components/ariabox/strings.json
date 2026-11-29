@@ -1,0 +1,37 @@
+{
+  "config": {
+    "step": {
+      "user": {
+        "title": "Add Ariabox",
+        "data": {
+          "name": "Device name",
+          "host": "Host",
+          "port": "TCP port",
+          "slave": "Modbus slave",
+          "interval": "Polling interval (seconds)",
+          "second_compressor": "Second compressor"
+        }
+      },
+      "reconfigure": {
+        "title": "Reconfigure Ariabox",
+        "data": {
+          "name": "Device name",
+          "host": "Host",
+          "port": "TCP port",
+          "slave": "Modbus slave",
+          "interval": "Polling interval (seconds)",
+          "second_compressor": "Second compressor"
+        }
+      }
+    },
+    "abort": {
+      "already_configured": "Device already configured",
+      "reconfigure_successful": "Configuration updated"
+    },
+    "error": {
+      "cannot_connect": "Modbus connection failed",
+      "cannot_read": "Cannot read temperature register 30006",
+      "duplicate": "Host, port and slave already configured"
+    }
+  }
+}
