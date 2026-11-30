@@ -10,6 +10,10 @@ def schema(data):
         vol.Required("port", default=data.get("port",8899)): vol.All(vol.Coerce(int),vol.Range(min=1,max=65535)),
         vol.Required("slave", default=data.get("slave",1)): vol.All(vol.Coerce(int),vol.Range(min=1,max=247)),
         vol.Required("interval", default=data.get("interval",30)): vol.All(vol.Coerce(int),vol.Range(min=5,max=3600)),
+        vol.Required("fan_count", default=data.get("fan_count",0)): vol.All(vol.Coerce(int),vol.Range(min=0,max=3)),
+        vol.Required("fan_slave_1", default=data.get("fan_slave_1",11)): vol.All(vol.Coerce(int),vol.Range(min=1,max=247)),
+        vol.Required("fan_slave_2", default=data.get("fan_slave_2",12)): vol.All(vol.Coerce(int),vol.Range(min=1,max=247)),
+        vol.Required("fan_slave_3", default=data.get("fan_slave_3",13)): vol.All(vol.Coerce(int),vol.Range(min=1,max=247)),
         vol.Required("second_compressor", default=data.get("second_compressor",False)): bool,
     })
 
@@ -17,6 +21,8 @@ def identity(data):
     return f"{data['host'].lower()}:{data['port']}:{data['slave']}"
 
 async def validate(data):
+    ids=[data["slave"]]+[data[f"fan_slave_{i}"] for i in range(1,data["fan_count"]+1)]
+    if len(set(ids))!=len(ids):return "duplicate_slave"
     client=AsyncModbusTcpClient(data["host"],port=data["port"],timeout=3,retries=0)
     try:
         if not await client.connect():

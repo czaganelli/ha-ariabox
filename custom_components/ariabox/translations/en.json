@@ -9,7 +9,11 @@
           "port": "TCP port",
           "slave": "Modbus slave",
           "interval": "Polling interval (seconds)",
-          "second_compressor": "Second compressor"
+          "second_compressor": "Second compressor",
+          "fan_count": "Fan count (0–3)",
+          "fan_slave_1": "Fan 1 slave",
+          "fan_slave_2": "Fan 2 slave",
+          "fan_slave_3": "Fan 3 slave"
         }
       },
       "reconfigure": {
@@ -20,7 +24,11 @@
           "port": "TCP port",
           "slave": "Modbus slave",
           "interval": "Polling interval (seconds)",
-          "second_compressor": "Second compressor"
+          "second_compressor": "Second compressor",
+          "fan_count": "Fan count (0–3)",
+          "fan_slave_1": "Fan 1 slave",
+          "fan_slave_2": "Fan 2 slave",
+          "fan_slave_3": "Fan 3 slave"
         }
       }
     },
@@ -31,7 +39,8 @@
     "error": {
       "cannot_connect": "Modbus connection failed",
       "cannot_read": "Cannot read temperature register 30006",
-      "duplicate": "Host, port and slave already configured"
+      "duplicate": "Host, port and slave already configured",
+      "duplicate_slave": "Active slave IDs must be distinct"
     }
   }
 }

@@ -5,6 +5,11 @@ from .const import DOMAIN,SENSORS,SECOND_SENSORS
 async def async_setup_entry(hass,entry,async_add_entities):
     async_add_entities([AriaboxSensor(hass.data[DOMAIN][entry.entry_id],entry,s) for s in SENSORS + (SECOND_SENSORS if entry.data.get("second_compressor",False) else [])])
 
+    c=hass.data[DOMAIN][entry.entry_id]
+    if c.fans:
+        async_add_entities([FanSensor(c,entry,i,a,n,u,d) for i in range(1,len(c.fans)+1)
+            for a,n,u,d in [(3,"Velocità","rpm",None),(31,"Potenza","W","power"),(10,"Allarme 1",None,None),(17,"Allarme 2",None,None)]]+[FanTotal(c,entry,"fan_total_power")])
+
 class AriaboxSensor(AriaboxEntity,SensorEntity):
     def __init__(self,coordinator,entry,s):
         name,self.address,_,self.signed,self.scale,unit,device_class=s
@@ -23,3 +28,25 @@ class AriaboxSensor(AriaboxEntity,SensorEntity):
         if v is None:return None
         if self.signed and v>=32768:v-=65536
         return round(v*self.scale,1) if self.scale!=1 else v
+
+class FanSensor(AriaboxEntity,SensorEntity):
+    def __init__(self,c,entry,i,a,n,u,d):
+        super().__init__(c,entry,f"fan_{i}_{a}")
+        self.key=(i,a)
+        self._attr_name=f"Ventola {i} {n}"
+        self._attr_native_unit_of_measurement=u
+        self._attr_device_class=d
+    @property
+    def available(self):return super().available and self.key in self.coordinator.data
+    @property
+    def native_value(self):return self.coordinator.data.get(self.key)
+
+class FanTotal(AriaboxEntity,SensorEntity):
+    _attr_name="Potenza totale ventole"
+    _attr_native_unit_of_measurement="W"
+    _attr_device_class="power"
+    @property
+    def available(self):return super().available and all((i,31) in self.coordinator.data for i in range(1,len(self.coordinator.fans)+1))
+    @property
+    def native_value(self):
+        if self.available:return sum(self.coordinator.data[(i,31)] for i in range(1,len(self.coordinator.fans)+1))

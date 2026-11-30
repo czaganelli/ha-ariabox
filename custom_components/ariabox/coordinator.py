@@ -1,4 +1,5 @@
 import asyncio
+import time
 import logging
 from datetime import timedelta
 from pymodbus.client import AsyncModbusTcpClient
@@ -13,14 +14,17 @@ class AriaboxCoordinator(DataUpdateCoordinator):
         self.slave=entry.data["slave"]
         self.second=entry.data.get("second_compressor",False)
         self.lock=asyncio.Lock()
+        self.fans=[entry.data.get(f"fan_slave_{i}",10+i) for i in range(1,entry.data.get("fan_count",0)+1)]
+        self.alarm_cache={}
+        self.alarm_time=0
 
     async def connect(self):
         if not self.client.connected and not await self.client.connect():
             raise UpdateFailed("Connessione Modbus non disponibile")
 
-    async def read(self,address,count,is_input):
+    async def read(self,address,count,is_input,slave=None):
         fn=self.client.read_input_registers if is_input else self.client.read_holding_registers
-        response=await fn(address,count=count,device_id=self.slave)
+        response=await fn(address,count=count,device_id=self.slave if slave is None else slave)
         if response.isError():
             raise UpdateFailed(f"Errore registro {address}: {response}")
         return response.registers
@@ -40,6 +44,20 @@ class AriaboxCoordinator(DataUpdateCoordinator):
                     result.update({start+i:v for i,v in enumerate(values)})
                 except Exception as exc:
                     self.logger.debug("Lettura %s fallita: %s",start,exc)
+            due=time.monotonic()-self.alarm_time>=60 or not self.alarm_time
+            for i,slave in enumerate(self.fans,1):
+                for address,kind in [(3,True),(31,True),(0,False),(10,True),(17,True)]:
+                    key=(i,address)
+                    if address in (10,17) and not due:
+                        if key in self.alarm_cache:result[key]=self.alarm_cache[key]
+                        continue
+                    try:
+                        result[key]=(await self.read(address,1,kind,slave))[0]
+                        if address in (10,17):self.alarm_cache[key]=result[key]
+                    except Exception as exc:
+                        self.alarm_cache.pop(key,None)
+                        self.logger.debug("Ventola %s registro %s: %s",i,address,exc)
+            if due:self.alarm_time=time.monotonic()
             if not result:
                 raise UpdateFailed("Nessun registro leggibile")
             return result
@@ -50,4 +68,11 @@ class AriaboxCoordinator(DataUpdateCoordinator):
             response=await self.client.write_registers(address,[int(value)],device_id=self.slave)
             if response.isError():
                 raise RuntimeError(f"Scrittura fallita: {response}")
+        await self.async_request_refresh()
+
+    async def reset_fan(self,index,value):
+        async with self.lock:
+            await self.connect()
+            response=await self.client.write_register(0,int(value),device_id=self.fans[index-1])
+            if response.isError():raise RuntimeError(f"Reset ventola fallito: {response}")
         await self.async_request_refresh()

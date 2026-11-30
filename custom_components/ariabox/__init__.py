@@ -20,11 +20,11 @@ async def async_setup_entry(hass,entry):
     device=devices.async_get_device(identifiers={(DOMAIN,entry.entry_id)})
     if device:
         devices.async_update_device(device.id,name=entry.title)
-    await hass.config_entries.async_forward_entry_setups(entry,["sensor","climate"])
+    await hass.config_entries.async_forward_entry_setups(entry,["sensor","climate","switch"])
     return True
 
 async def async_unload_entry(hass,entry):
-    if await hass.config_entries.async_unload_platforms(entry,["sensor","climate"]):
+    if await hass.config_entries.async_unload_platforms(entry,["sensor","climate","switch"]):
         hass.data[DOMAIN].pop(entry.entry_id).client.close()
         return True
     return False
