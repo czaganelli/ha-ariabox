@@ -1,21 +1,43 @@
 import voluptuous as vol
 from homeassistant import config_entries
+from homeassistant.helpers import selector
 from pymodbus.client import AsyncModbusTcpClient
 from .const import DOMAIN
 
+def number_box(minimum, maximum):
+    return selector.NumberSelector(selector.NumberSelectorConfig(
+        min=minimum, max=maximum, step=1,
+        mode=selector.NumberSelectorMode.BOX,
+    ))
+
+
+def normalize(data):
+    data = dict(data)
+    for key in ("port", "slave", "interval", "fan_count", "fan_slave_1", "fan_slave_2", "fan_slave_3"):
+        if key in data:
+            data[key] = int(data[key])
+    return data
+
+
 def schema(data):
-    return vol.Schema({
+    fields = {
         vol.Required("name", default=data.get("name","Ariabox")): vol.All(str,vol.Length(min=1)),
         vol.Required("host", default=data.get("host","")): vol.All(str,vol.Length(min=1)),
-        vol.Required("port", default=data.get("port",8899)): vol.All(vol.Coerce(int),vol.Range(min=1,max=65535)),
-        vol.Required("slave", default=data.get("slave",1)): vol.All(vol.Coerce(int),vol.Range(min=1,max=247)),
-        vol.Required("interval", default=data.get("interval",30)): vol.All(vol.Coerce(int),vol.Range(min=5,max=3600)),
-        vol.Required("fan_count", default=data.get("fan_count",0)): vol.All(vol.Coerce(int),vol.Range(min=0,max=3)),
-        vol.Required("fan_slave_1", default=data.get("fan_slave_1",11)): vol.All(vol.Coerce(int),vol.Range(min=1,max=247)),
-        vol.Required("fan_slave_2", default=data.get("fan_slave_2",12)): vol.All(vol.Coerce(int),vol.Range(min=1,max=247)),
-        vol.Required("fan_slave_3", default=data.get("fan_slave_3",13)): vol.All(vol.Coerce(int),vol.Range(min=1,max=247)),
+        vol.Required("port", default=data.get("port",8899)): number_box(1, 65535),
+        vol.Required("slave", default=data.get("slave",1)): number_box(1, 247),
+        vol.Required("interval", default=data.get("interval",30)): number_box(5, 3600),
+        vol.Required("fan_count", default=str(data.get("fan_count",0))): selector.SelectSelector(selector.SelectSelectorConfig(
+            options=["0", "1", "2", "3"], mode=selector.SelectSelectorMode.DROPDOWN,
+        )),
+        vol.Required("fan_slave_1", default=data.get("fan_slave_1",11)): number_box(1, 247),
+        vol.Required("fan_slave_2", default=data.get("fan_slave_2",12)): number_box(1, 247),
+        vol.Required("fan_slave_3", default=data.get("fan_slave_3",13)): number_box(1, 247),
         vol.Required("second_compressor", default=data.get("second_compressor",False)): bool,
-    })
+    }
+    for key in list(fields):
+        if key.schema.startswith("fan_slave_") and int(key.schema[-1]) > int(data.get("fan_count", 0)):
+            del fields[key]
+    return vol.Schema(fields)
 
 def identity(data):
     return f"{data['host'].lower()}:{data['port']}:{data['slave']}"
@@ -39,9 +61,19 @@ async def validate(data):
 class AriaboxConfigFlow(config_entries.ConfigFlow, domain=DOMAIN):
     VERSION=1
 
+    def _prepare_input(self, user_input, defaults):
+        data = normalize({**defaults, **user_input})
+        count = data["fan_count"]
+        missing = any(f"fan_slave_{i}" not in user_input for i in range(1, count + 1))
+        return data, missing
+
+
     async def async_step_user(self,user_input=None):
         errors={}
         if user_input is not None:
+            user_input, missing = self._prepare_input(user_input, {})
+            if missing:
+                return self.async_show_form(step_id="user", data_schema=schema(user_input))
             await self.async_set_unique_id(identity(user_input))
             self._abort_if_unique_id_configured()
             error=await validate(user_input)
@@ -54,6 +86,9 @@ class AriaboxConfigFlow(config_entries.ConfigFlow, domain=DOMAIN):
         entry=self._get_reconfigure_entry()
         errors={}
         if user_input is not None:
+            user_input, missing = self._prepare_input(user_input, entry.data)
+            if missing:
+                return self.async_show_form(step_id="reconfigure", data_schema=schema(user_input))
             uid=identity(user_input)
             if any(e.entry_id!=entry.entry_id and identity(e.data)==uid
                    for e in self.hass.config_entries.async_entries(DOMAIN)):
