@@ -13,7 +13,7 @@ def number_box(minimum, maximum):
 
 def normalize(data):
     data = dict(data)
-    for key in ("port", "slave", "interval", "fan_count", "fan_slave_1", "fan_slave_2", "fan_slave_3"):
+    for key in ("port", "slave", "interval", "timeout", "retries", "fan_count", "fan_slave_1", "fan_slave_2", "fan_slave_3"):
         if key in data:
             data[key] = int(data[key])
     return data
@@ -26,6 +26,8 @@ def schema(data):
         vol.Required("port", default=data.get("port",8899)): number_box(1, 65535),
         vol.Required("slave", default=data.get("slave",1)): number_box(1, 247),
         vol.Required("interval", default=data.get("interval",30)): number_box(5, 3600),
+        vol.Required("timeout", default=data.get("timeout",3)): number_box(1, 30),
+        vol.Required("retries", default=data.get("retries",0)): number_box(0, 3),
         vol.Required("fan_count", default=str(data.get("fan_count",0))): selector.SelectSelector(selector.SelectSelectorConfig(
             options=["0", "1", "2", "3"], mode=selector.SelectSelectorMode.DROPDOWN,
         )),
@@ -45,7 +47,7 @@ def identity(data):
 async def validate(data):
     ids=[data["slave"]]+[data[f"fan_slave_{i}"] for i in range(1,data["fan_count"]+1)]
     if len(set(ids))!=len(ids):return "duplicate_slave"
-    client=AsyncModbusTcpClient(data["host"],port=data["port"],timeout=3,retries=0)
+    client=AsyncModbusTcpClient(data["host"],port=data["port"],timeout=data.get('timeout',3),retries=data.get('retries',0))
     try:
         if not await client.connect():
             return "cannot_connect"
