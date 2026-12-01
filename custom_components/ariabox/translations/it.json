@@ -13,7 +13,9 @@
           "fan_count": "Numero ventole (0–3)",
           "fan_slave_1": "Slave ventola 1",
           "fan_slave_2": "Slave ventola 2",
-          "fan_slave_3": "Slave ventola 3"
+          "fan_slave_3": "Slave ventola 3",
+          "timeout": "Timeout Modbus (s)",
+          "retries": "Tentativi aggiuntivi"
         }
       },
       "reconfigure": {
@@ -28,7 +30,9 @@
           "fan_count": "Numero ventole (0–3)",
           "fan_slave_1": "Slave ventola 1",
           "fan_slave_2": "Slave ventola 2",
-          "fan_slave_3": "Slave ventola 3"
+          "fan_slave_3": "Slave ventola 3",
+          "timeout": "Timeout Modbus (s)",
+          "retries": "Tentativi aggiuntivi"
         }
       }
     },
