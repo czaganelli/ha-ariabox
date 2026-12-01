@@ -13,7 +13,9 @@
           "fan_count": "Fan count (0–3)",
           "fan_slave_1": "Fan 1 slave",
           "fan_slave_2": "Fan 2 slave",
-          "fan_slave_3": "Fan 3 slave"
+          "fan_slave_3": "Fan 3 slave",
+          "timeout": "Modbus timeout (s)",
+          "retries": "Additional retries"
         }
       },
       "reconfigure": {
@@ -28,7 +30,9 @@
           "fan_count": "Fan count (0–3)",
           "fan_slave_1": "Fan 1 slave",
           "fan_slave_2": "Fan 2 slave",
-          "fan_slave_3": "Fan 3 slave"
+          "fan_slave_3": "Fan 3 slave",
+          "timeout": "Modbus timeout (s)",
+          "retries": "Additional retries"
         }
       }
     },
