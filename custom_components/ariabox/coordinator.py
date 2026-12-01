@@ -10,7 +10,7 @@ class AriaboxCoordinator(DataUpdateCoordinator):
     def __init__(self,hass,entry):
         super().__init__(hass,logging.getLogger(__name__),name=entry.title,
                          update_interval=timedelta(seconds=entry.data["interval"]))
-        self.client=AsyncModbusTcpClient(entry.data["host"],port=entry.data["port"],timeout=3,retries=0)
+        self.client=AsyncModbusTcpClient(entry.data["host"],port=entry.data["port"],timeout=entry.data.get('timeout',3),retries=entry.data.get('retries',0))
         self.slave=entry.data["slave"]
         self.second=entry.data.get("second_compressor",False)
         self.lock=asyncio.Lock()
@@ -68,7 +68,12 @@ class AriaboxCoordinator(DataUpdateCoordinator):
             response=await self.client.write_registers(address,[int(value)],device_id=self.slave)
             if response.isError():
                 raise RuntimeError(f"Scrittura fallita: {response}")
-        await self.async_request_refresh()
+            confirmed=(await self.read(address,1,False))[0]
+            updated=dict(self.data or {})
+            updated[address]=confirmed
+            self.async_set_updated_data(updated)
+            if confirmed != int(value):
+                raise RuntimeError(f"Registro {address}: valore richiesto {value}, letto {confirmed}")
 
     async def reset_fan(self,index,value):
         async with self.lock:
