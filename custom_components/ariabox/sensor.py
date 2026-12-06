@@ -3,7 +3,11 @@ from .entity import AriaboxEntity
 from .const import DOMAIN,SENSORS,SECOND_SENSORS
 
 async def async_setup_entry(hass,entry,async_add_entities):
-    async_add_entities([AriaboxSensor(hass.data[DOMAIN][entry.entry_id],entry,s) for s in SENSORS + (SECOND_SENSORS if entry.data.get("second_compressor",False) else [])])
+    c=hass.data[DOMAIN][entry.entry_id]
+    if c.legacy:
+        async_add_entities([LegacySensor(c,entry,*s) for s in [("power","Consumo istantaneo","kW","power",.01,"measurement"),("energy","Consumo","kWh","energy",1,"total_increasing"),("pressure","Pressione","Pa","pressure",1,"measurement"),(5,"Temperatura","°C","temperature",.1,"measurement")]])
+    else:
+        async_add_entities([AriaboxSensor(hass.data[DOMAIN][entry.entry_id],entry,s) for s in SENSORS + (SECOND_SENSORS if entry.data.get("second_compressor",False) else [])])
 
     c=hass.data[DOMAIN][entry.entry_id]
     if c.fans:
@@ -50,3 +54,21 @@ class FanTotal(AriaboxEntity,SensorEntity):
     @property
     def native_value(self):
         if self.available:return sum(self.coordinator.data[(i,31)] for i in range(1,len(self.coordinator.fans)+1))
+
+class LegacySensor(AriaboxEntity,SensorEntity):
+    def __init__(self,c,entry,key,name,unit,device,scale,state_class):
+        super().__init__(c,entry,f"legacy_{key}")
+        self.key=key
+        self.scale=scale
+        self._attr_name=name
+        self._attr_native_unit_of_measurement=unit
+        self._attr_device_class=device
+        self._attr_state_class=state_class
+    @property
+    def available(self):return super().available and self.key in self.coordinator.data
+    @property
+    def native_value(self):
+        v=self.coordinator.data.get(self.key)
+        if v is None:return None
+        if self.key in (5,"pressure") and v>=32768:v-=65536
+        return round(v*self.scale,2)
