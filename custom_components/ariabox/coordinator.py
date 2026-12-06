@@ -6,17 +6,39 @@ from pymodbus.client import AsyncModbusTcpClient
 from homeassistant.helpers.update_coordinator import DataUpdateCoordinator, UpdateFailed
 from .const import SENSORS
 
+class Gateway:
+    def __init__(self,data):
+        self.client=AsyncModbusTcpClient(data["host"],port=data["port"],timeout=data.get("timeout",3),retries=data.get("retries",0))
+        self.lock=asyncio.Lock()
+        self.users=0
+
 class AriaboxCoordinator(DataUpdateCoordinator):
     def __init__(self,hass,entry):
         super().__init__(hass,logging.getLogger(__name__),name=entry.title,
                          update_interval=timedelta(seconds=entry.data["interval"]))
-        self.client=AsyncModbusTcpClient(entry.data["host"],port=entry.data["port"],timeout=entry.data.get('timeout',3),retries=entry.data.get('retries',0))
+        self.gateway_key=(entry.data["host"].lower(),entry.data["port"])
+        self.pool=hass.data.setdefault("ariabox_gateways",{})
+        if self.gateway_key not in self.pool:self.pool[self.gateway_key]=Gateway(entry.data)
+        self.gateway=self.pool[self.gateway_key]
+        self.gateway.users+=1
+        self.client=self.gateway.client
+        self.legacy=entry.data.get("model","current")=="legacy"
+        self.pressure=entry.data.get("pressure_slave",4)
+        self.meter=entry.data.get("meter_slave",5)
+        self.energy_cache={}
+        self.energy_time=0
         self.slave=entry.data["slave"]
         self.second=entry.data.get("second_compressor",False)
-        self.lock=asyncio.Lock()
+        self.lock=self.gateway.lock
         self.fans=[entry.data.get(f"fan_slave_{i}",10+i) for i in range(1,entry.data.get("fan_count",0)+1)]
         self.alarm_cache={}
         self.alarm_time=0
+
+    def close(self):
+        self.gateway.users-=1
+        if not self.gateway.users:
+            self.client.close()
+            self.pool.pop(self.gateway_key,None)
 
     async def connect(self):
         if not self.client.connected and not await self.client.connect():
@@ -36,7 +58,8 @@ class AriaboxCoordinator(DataUpdateCoordinator):
             # Read only contiguous documented registers of the same type.
             blocks = [(30004,7,True),(30014,1,False),(32005,3,True),
                     (32009,1,True),(32002,1,False),(32012,2,False),(32016,3,False),(40002,4,False)]
-            if self.second:
+            if self.legacy:blocks=[(0,3,False),(4,2,False)]
+            if self.second and not self.legacy:
                 blocks.extend([(32008,1,True),(32003,1,False)])
             for start,count,kind in blocks:
                 try:
@@ -44,6 +67,25 @@ class AriaboxCoordinator(DataUpdateCoordinator):
                     result.update({start+i:v for i,v in enumerate(values)})
                 except Exception as exc:
                     self.logger.debug("Lettura %s fallita: %s",start,exc)
+            if self.legacy:
+                try:
+                    result["pressure"]=(await self.read(1,1,True,self.pressure))[0]
+                    r=await self.client.read_coils(0,count=1,device_id=self.pressure)
+                    if not r.isError():result["pressure_reset"]=int(r.bits[0])
+                except Exception as exc:self.logger.debug("Pressione: %s",exc)
+                for key,address in [("power",50536),("energy",50780)]:
+                    if key=="energy" and time.monotonic()-self.energy_time<60 and key in self.energy_cache:
+                        result[key]=self.energy_cache[key]
+                        continue
+                    try:
+                        a,b=await self.read(address,2,False,self.meter)
+                        v=(a<<16)|b
+                        if v>=2**31:v-=2**32
+                        result[key]=v
+                        if key=="energy":
+                            self.energy_cache[key]=v
+                            self.energy_time=time.monotonic()
+                    except Exception as exc:self.logger.debug("Contatore: %s",exc)
             due=time.monotonic()-self.alarm_time>=60 or not self.alarm_time
             for i,slave in enumerate(self.fans,1):
                 for address,kind in [(3,True),(31,True),(0,False),(10,True),(17,True)]:
@@ -74,6 +116,13 @@ class AriaboxCoordinator(DataUpdateCoordinator):
             self.async_set_updated_data(updated)
             if confirmed != int(value):
                 raise RuntimeError(f"Registro {address}: valore richiesto {value}, letto {confirmed}")
+
+    async def reset_pressure(self,value):
+        async with self.lock:
+            await self.connect()
+            response=await self.client.write_coil(0,bool(value),device_id=self.pressure)
+            if response.isError():raise RuntimeError("Reset pressione fallito")
+        await self.async_request_refresh()
 
     async def reset_fan(self,index,value):
         async with self.lock:
