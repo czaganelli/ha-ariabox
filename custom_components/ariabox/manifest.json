@@ -1,7 +1,7 @@
 {
   "domain": "ariabox",
   "name": "Ariabox Modbus",
-  "version": "0.4.0",
+  "version": "0.5.0",
   "config_flow": true,
   "documentation": "https://www.home-assistant.io/integrations/modbus/",
   "iot_class": "local_polling",
