@@ -31,7 +31,7 @@ def schema(data):
         vol.Required("timeout", default=data.get("timeout",3)): number_box(1, 30),
         vol.Required("retries", default=data.get("retries",0)): number_box(0, 3),
         vol.Required("fan_count", default=str(data.get("fan_count",3 if legacy else 0))): selector.SelectSelector(selector.SelectSelectorConfig(
-            options=["0", "1", "2", "3"], mode=selector.SelectSelectorMode.DROPDOWN,
+            options=["2","3"] if legacy else ["0", "1", "2", "3"], mode=selector.SelectSelectorMode.DROPDOWN,
         )),
         vol.Required("fan_slave_1", default=data.get("fan_slave_1",1 if legacy else 11)): number_box(1, 247),
         vol.Required("fan_slave_2", default=data.get("fan_slave_2",2 if legacy else 12)): number_box(1, 247),
@@ -49,21 +49,34 @@ def schema(data):
 def identity(data):
     return f"{data['host'].lower()}:{data['port']}:{data['slave']}"
 
-async def validate(data):
-    ids=[data["slave"]]+[data[f"fan_slave_{i}"] for i in range(1,data["fan_count"]+1)]
+def slave_ids(data):
+    ids=[data["slave"]]+[data[f"fan_slave_{i}"] for i in range(1,data.get("fan_count",0)+1)]
     if data.get("model")=="legacy":ids.extend([data["pressure_slave"],data["meter_slave"]])
+    return ids
+
+async def validate(data,hass,exclude=None):
+    ids=slave_ids(data)
     if len(set(ids))!=len(ids):return "duplicate_slave"
+    key=(data["host"].lower(),data["port"])
+    for e in hass.config_entries.async_entries(DOMAIN):
+        if e.entry_id!=exclude and (e.data["host"].lower(),e.data["port"])==key and set(ids)&set(slave_ids(e.data)):return "duplicate_slave"
+    gateway=hass.data.get("ariabox_gateways",{}).get(key)
+    if gateway:
+        async with gateway.lock:
+            return await probe(data,gateway.client)
     client=AsyncModbusTcpClient(data["host"],port=data["port"],timeout=data.get('timeout',3),retries=data.get('retries',0))
+    try:return await probe(data,client)
+    finally:client.close()
+
+async def probe(data,client):
     try:
-        if not await client.connect():
+        if not client.connected and not await client.connect():
             return "cannot_connect"
         response=await (client.read_holding_registers(5,count=1,device_id=data["slave"]) if data.get("model")=="legacy" else client.read_input_registers(30006,count=1,device_id=data["slave"]))
         if response.isError() or not response.registers:
             return "cannot_read"
     except Exception:
         return "cannot_connect"
-    finally:
-        client.close()
     return None
 
 class AriaboxConfigFlow(config_entries.ConfigFlow, domain=DOMAIN):
@@ -71,7 +84,10 @@ class AriaboxConfigFlow(config_entries.ConfigFlow, domain=DOMAIN):
 
     def _prepare_input(self, user_input, defaults):
         data = normalize({**defaults, **user_input})
-        if data.get("model")=="legacy":data["second_compressor"]=False
+        if data.get("model")=="legacy":
+            data["second_compressor"]=False
+            if "pressure_slave" not in user_input:
+                data.update(slave=6,fan_count=3,fan_slave_1=1,fan_slave_2=2,fan_slave_3=3)
         count = data["fan_count"]
         missing = any(f"fan_slave_{i}" not in user_input for i in range(1, count + 1))
         missing=missing or (data.get("model")=="legacy" and any(k not in user_input for k in ("pressure_slave","meter_slave")))
@@ -86,7 +102,7 @@ class AriaboxConfigFlow(config_entries.ConfigFlow, domain=DOMAIN):
                 return self.async_show_form(step_id="user", data_schema=schema(user_input))
             await self.async_set_unique_id(identity(user_input))
             self._abort_if_unique_id_configured()
-            error=await validate(user_input)
+            error=await validate(user_input,self.hass)
             if not error:
                 return self.async_create_entry(title=user_input["name"],data=user_input)
             errors["base"]=error
@@ -104,13 +120,7 @@ class AriaboxConfigFlow(config_entries.ConfigFlow, domain=DOMAIN):
                    for e in self.hass.config_entries.async_entries(DOMAIN)):
                 errors["base"]="duplicate"
             else:
-                # Avoid simultaneous polling of the same gateway during the test.
-                coordinator=self.hass.data.get(DOMAIN,{}).get(entry.entry_id)
-                if coordinator:
-                    async with coordinator.lock:
-                        error=await validate(user_input)
-                else:
-                    error=await validate(user_input)
+                error=await validate(user_input,self.hass,entry.entry_id)
                 if not error:
                     self.hass.config_entries.async_update_entry(entry,unique_id=uid)
                     return self.async_update_reload_and_abort(entry,title=user_input["name"],
