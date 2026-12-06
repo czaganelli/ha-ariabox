@@ -15,7 +15,10 @@
           "fan_slave_2": "Slave ventola 2",
           "fan_slave_3": "Slave ventola 3",
           "timeout": "Timeout Modbus (s)",
-          "retries": "Tentativi aggiuntivi"
+          "retries": "Tentativi aggiuntivi",
+          "model": "Modello (current = attuale, legacy = precedente)",
+          "pressure_slave": "Slave pressione",
+          "meter_slave": "Slave contatore energia"
         }
       },
       "reconfigure": {
@@ -32,7 +35,10 @@
           "fan_slave_2": "Slave ventola 2",
           "fan_slave_3": "Slave ventola 3",
           "timeout": "Timeout Modbus (s)",
-          "retries": "Tentativi aggiuntivi"
+          "retries": "Tentativi aggiuntivi",
+          "model": "Modello (current = attuale, legacy = precedente)",
+          "pressure_slave": "Slave pressione",
+          "meter_slave": "Slave contatore energia"
         }
       }
     },
