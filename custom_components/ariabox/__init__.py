@@ -7,7 +7,7 @@ async def async_setup_entry(hass,entry):
     try:
         await coordinator.async_config_entry_first_refresh()
     except Exception:
-        coordinator.client.close()
+        coordinator.close()
         raise
     hass.data.setdefault(DOMAIN,{})[entry.entry_id]=coordinator
     registry=er.async_get(hass)
@@ -25,6 +25,6 @@ async def async_setup_entry(hass,entry):
 
 async def async_unload_entry(hass,entry):
     if await hass.config_entries.async_unload_platforms(entry,["sensor","climate","switch"]):
-        hass.data[DOMAIN].pop(entry.entry_id).client.close()
+        hass.data[DOMAIN].pop(entry.entry_id).close()
         return True
     return False
