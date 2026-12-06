@@ -4,7 +4,7 @@ from .const import DOMAIN
 
 async def async_setup_entry(hass,entry,async_add_entities):
     c=hass.data[DOMAIN][entry.entry_id]
-    async_add_entities([FanReset(c,entry,i) for i in range(1,len(c.fans)+1)])
+    async_add_entities([FanReset(c,entry,i) for i in range(1,len(c.fans)+1)]+([PressureReset(c,entry,'pressure_reset')] if c.legacy else []))
 
 class FanReset(AriaboxEntity,SwitchEntity):
     def __init__(self,c,entry,i):
@@ -19,3 +19,12 @@ class FanReset(AriaboxEntity,SwitchEntity):
         return None if v is None else v==1
     async def async_turn_on(self,**kwargs):await self.coordinator.reset_fan(self.index,1)
     async def async_turn_off(self,**kwargs):await self.coordinator.reset_fan(self.index,0)
+
+class PressureReset(AriaboxEntity,SwitchEntity):
+    _attr_name="Reset pressione"
+    @property
+    def available(self):return super().available and "pressure_reset" in self.coordinator.data
+    @property
+    def is_on(self):return self.coordinator.data.get("pressure_reset")==1
+    async def async_turn_on(self,**kwargs):await self.coordinator.reset_pressure(1)
+    async def async_turn_off(self,**kwargs):await self.coordinator.reset_pressure(0)
