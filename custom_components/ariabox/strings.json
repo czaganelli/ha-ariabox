@@ -18,7 +18,8 @@
           "retries": "Additional retries",
           "model": "Modello (current = attuale, legacy = precedente)",
           "pressure_slave": "Slave pressione",
-          "meter_slave": "Slave contatore energia"
+          "meter_slave": "Slave contatore energia",
+          "legacy_names": "Mantieni nomi entità originali YAML"
         }
       },
       "reconfigure": {
@@ -38,7 +39,8 @@
           "retries": "Additional retries",
           "model": "Modello (current = attuale, legacy = precedente)",
           "pressure_slave": "Slave pressione",
-          "meter_slave": "Slave contatore energia"
+          "meter_slave": "Slave contatore energia",
+          "legacy_names": "Mantieni nomi entità originali YAML"
         }
       }
     },
