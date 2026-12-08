@@ -39,6 +39,7 @@ def schema(data):
         vol.Required("second_compressor", default=data.get("second_compressor",False)): bool,
     }
     if legacy:
+        fields[vol.Required("legacy_names",default=data.get("legacy_names",True))]=bool
         fields[vol.Required("pressure_slave",default=data.get("pressure_slave",4))]=number_box(1,247)
         fields[vol.Required("meter_slave",default=data.get("meter_slave",5))]=number_box(1,247)
     for key in list(fields):
