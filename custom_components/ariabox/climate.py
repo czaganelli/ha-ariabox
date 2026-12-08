@@ -77,4 +77,4 @@ class AriaboxClimate(AriaboxEntity,ClimateEntity):
         await self.coordinator.write(self.regs[1],1)
 
     async def async_turn_off(self):
-        await self.coordinator.write(40002,0)
+        await self.coordinator.write(self.regs[1],0)
