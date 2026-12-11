@@ -87,8 +87,10 @@ class AriaboxConfigFlow(config_entries.ConfigFlow, domain=DOMAIN):
         data = normalize({**defaults, **user_input})
         if data.get("model")=="legacy":
             data["second_compressor"]=False
-            if "pressure_slave" not in user_input:
+            if "pressure_slave" not in user_input and defaults.get("model") != "legacy":
                 data.update(slave=6,fan_count=3,fan_slave_1=1,fan_slave_2=2,fan_slave_3=3)
+        if data.get("model")=="legacy" and data["fan_count"] not in (2,3):
+            data["fan_count"]=3
         count = data["fan_count"]
         missing = any(f"fan_slave_{i}" not in user_input for i in range(1, count + 1))
         missing=missing or (data.get("model")=="legacy" and any(k not in user_input for k in ("pressure_slave","meter_slave")))
@@ -113,7 +115,8 @@ class AriaboxConfigFlow(config_entries.ConfigFlow, domain=DOMAIN):
         entry=self._get_reconfigure_entry()
         errors={}
         if user_input is not None:
-            user_input, missing = self._prepare_input(user_input, entry.data)
+            user_input, missing = self._prepare_input(user_input, getattr(self, "_reconfigure_draft", entry.data))
+            self._reconfigure_draft = user_input
             if missing:
                 return self.async_show_form(step_id="reconfigure", data_schema=schema(user_input))
             uid=identity(user_input)
@@ -123,9 +126,8 @@ class AriaboxConfigFlow(config_entries.ConfigFlow, domain=DOMAIN):
             else:
                 error=await validate(user_input,self.hass,entry.entry_id)
                 if not error:
-                    self.hass.config_entries.async_update_entry(entry,unique_id=uid)
                     return self.async_update_reload_and_abort(entry,title=user_input["name"],
-                        data_updates=user_input)
+                        unique_id=uid,data_updates=user_input)
                 errors["base"]=error
         return self.async_show_form(step_id="reconfigure",
             data_schema=schema(user_input or entry.data),errors=errors)
