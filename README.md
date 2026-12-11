@@ -26,9 +26,12 @@ Per modificare una macchina usare Riconfigura. Prima della migrazione Legacy eff
 - [Smart Scheduler](https://github.com/czaganelli/ha-ariabox-smart-scheduler): gestione coordinata per reparto.
 
 ## Limiti e collaudo
-Le funzionalità pubblicate sono state provate dall'utente su un impianto Home Assistant reale. Verificare registri, reset e compatibilità dashboard prima dell'uso operativo. Logo adattivo e periferiche YAML aggiuntive non ancora pubblicati. Non sostituisce le protezioni hardware.
+Le funzionalità pubblicate sono state provate dall'utente su più impianti Home Assistant reali. Verificare registri, reset e compatibilità dashboard prima dell'uso operativo. Logo adattivo e periferiche YAML aggiuntive non ancora pubblicati. Non sostituisce le protezioni hardware.
 
 [Storico delle modifiche](CHANGELOG.md).
 
 ## Collaudo continuo
-Le nuove funzionalità vengono provate dall'utente sul proprio impianto Home Assistant. Le anomalie riscontrate vengono segnalate per la correzione nelle versioni successive. Il collaudo non implica l'assenza di difetti o la compatibilità universale.
+Le nuove funzionalità vengono provate dall'utente su più impianti Home Assistant. Le anomalie riscontrate vengono segnalate per la correzione nelle versioni successive. Il collaudo non implica l'assenza di difetti o la compatibilità universale.
+
+## Obiettivo del progetto
+Sviluppare una soluzione riutilizzabile su impianti differenti, evitando configurazioni specifiche di un singolo sito. Privilegiare entità standard Home Assistant, parametri configurabili, compatibilità retroattiva e diagnostica. L'estensione a nuovi modelli e profili generici è un obiettivo di sviluppo, non una garanzia di compatibilità con qualsiasi dispositivo.
