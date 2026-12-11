@@ -1,20 +1,31 @@
 # Ariabox Modbus
 
-Integrazione personalizzata per Home Assistant 2026.11, con PyModbus 3.13.1.
+Integrazione personalizzata per Home Assistant per monitorare e controllare le unità Ariabox tramite Modbus TCP. Release documentata: **0.5.4**, PyModbus 3.13.1.
 
-## Installazione HACS
-Aggiungere l'URL del repository GitHub come repository personalizzato di tipo Integrazione.
-Scaricare Ariabox Modbus, riavviare Home Assistant e aggiungere o riconfigurare le macchine da Dispositivi e servizi.
+## Funzionalità
+- Driver attuale e Legacy selezionabili nella configurazione grafica.
+- Climate: accensione, spegnimento, temperatura, setpoint, modalità e ventilazione secondo il modello.
+- Diagnostica del compressore e sensori del circuito frigorifero sul modello attuale; pressioni alta e bassa in bar.
+- Secondo compressore opzionale: rilevamento automatico (registro input 30004, soglia 200) oppure scelta manuale.
+- Monitoraggio ventole configurabili, giri, consumi, allarmi e reset; nessun comando diretto di velocità dei motori aggiuntivi.
+- Driver Legacy: temperatura, pressione aria, reset pressione, potenza ed energia, due o tre ventole. Registro ore escluso.
+- Connessione TCP e lock condivisi fra macchine con stesso host e porta; controllo collisioni slave.
+- Test di lettura durante configurazione, senza scritture; riconfigurazione della stessa config entry.
+- Suggerimento degli entity ID YAML originali per Legacy, senza rinomina automatica delle entità esistenti.
 
-## Funzioni
-Configurazione grafica di nome, host, porta, slave, intervallo e secondo compressore.
-18 sensori standard e un climate; due sensori opzionali.
-Test di lettura del registro 30006. Nessuna scrittura durante il test.
+## Installazione
+Aggiungere https://github.com/czaganelli/ha-ariabox come repository personalizzato di tipo Integrazione nel gestore delle integrazioni personalizzate (HACS/Marketplace, secondo la versione installata). Installare, riavviare Home Assistant e aggiungere Ariabox Modbus da Impostazioni > Dispositivi e servizi.
 
-## Avvertenze
-Versione sperimentale 0.2.0: riconfigurazione non ancora verificata su un impianto reale.
-Fare un backup prima di aggiornare. Non eliminare le voci esistenti.
-Non pubblicare file .storage o configuration.yaml del proprio impianto.
+## Configurazione
+Creare una voce per ogni macchina. Impostare nome, IP, porta (tipicamente 8899), slave, intervallo, modello e periferiche presenti. Per macchine sullo stesso gateway usare indirizzi slave distinti. Timeout e retries della prima connessione sono condivisi; le letture sono serializzate per ciclo.
 
-## Ventole v0.3.0
-Configurare numero e slave tramite Riconfigura. Default 0. Reset ON=1 OFF=0, feedback a ogni ciclo. Allarmi al primo ciclo utile dopo 60 secondi. Test iniziale solo climatizzatore. Entità rimosse dalla configurazione possono restare non disponibili. Non testato su HA reale.
+Per modificare una macchina usare Riconfigura. Prima della migrazione Legacy effettuare un backup, disattivare il vecchio YAML sul gateway e verificare gli ID delle entità e le automazioni. Non cancellare indiscriminatamente le config entry esistenti.
+
+## Ecosistema
+- [Ariabox Card](https://github.com/czaganelli/ha-ariabox-card): controllo e diagnostica Lovelace.
+- [Smart Scheduler](https://github.com/czaganelli/ha-ariabox-smart-scheduler): gestione coordinata per reparto.
+
+## Limiti e collaudo
+La release 0.5.4 non è collaudata su hardware reale. Verificare registri, reset e compatibilità dashboard prima dell'uso operativo. Logo adattivo e periferiche YAML aggiuntive non ancora pubblicati. Non sostituisce le protezioni hardware.
+
+[Storico delle modifiche](CHANGELOG.md).
