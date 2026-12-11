@@ -11,7 +11,7 @@ async def async_setup_entry(hass,entry,async_add_entities):
 
 class AriaboxClimate(AriaboxEntity,ClimateEntity):
     _attr_name=None
-    _attr_temperature_unit=UnitOfTemperature.CELSIUS
+    _attr_native_temperature_unit=UnitOfTemperature.CELSIUS
     _attr_min_temp=10
     _attr_max_temp=30
     _attr_target_temperature_step=.5
@@ -37,12 +37,12 @@ class AriaboxClimate(AriaboxEntity,ClimateEntity):
         return super().available and all(a in self.coordinator.data for a in self.regs)
 
     @property
-    def current_temperature(self):
+    def native_current_temperature(self):
         v=self.coordinator.data.get(self.regs[0])
         return None if v is None else round((v-65536 if v>=32768 else v)*.1,1)
 
     @property
-    def target_temperature(self):
+    def native_target_temperature(self):
         v=self.coordinator.data.get(self.regs[4])
         return None if v is None else v/self.factor
 
