@@ -19,7 +19,8 @@
           "model": "Modello (current = attuale, legacy = precedente)",
           "pressure_slave": "Slave pressione",
           "meter_slave": "Slave contatore energia",
-          "legacy_names": "Mantieni nomi entità originali YAML"
+          "legacy_names": "Mantieni nomi entità originali YAML",
+          "second_compressor_mode": "Secondo compressore (auto: almeno 20 HP; yes: presente; no: assente)"
         }
       },
       "reconfigure": {
@@ -40,7 +41,8 @@
           "model": "Modello (current = attuale, legacy = precedente)",
           "pressure_slave": "Slave pressione",
           "meter_slave": "Slave contatore energia",
-          "legacy_names": "Mantieni nomi entità originali YAML"
+          "legacy_names": "Mantieni nomi entità originali YAML",
+          "second_compressor_mode": "Secondo compressore (auto: almeno 20 HP; yes: presente; no: assente)"
         }
       }
     },
