@@ -1,5 +1,65 @@
 # Changelog
 
+Storico cumulativo delle release pubblicate, dalla più recente. Le funzionalità pianificate non sono considerate pubblicate. Aggiornare questo stesso file a ogni release.
+
+## 0.5.4 — 2026-12-11
+
+- Aggiornamento API Climate native e Device Registry.
+- Pressioni alta e bassa in bar (conversione da MPa), registri invariati.
+- Rilevamento secondo compressore incluso dalla 0.5.3.
+- Logo adattivo e compatibilità card da completare; collaudo hardware non eseguito.
+
+[Release](https://github.com/czaganelli/ha-ariabox/releases/tag/0.5.4)
+
+## 0.5.3 — 2026-12-11
+
+Rilevamento secondo compressore durante configurazione e riconfigurazione: auto (registro input 30004 >= 200), yes, no. Configurazioni esistenti conservate. Legacy invariato. In caso di errore lettura mantiene il valore precedente se disponibile. Logo adattivo non incluso. Collaudo hardware da effettuare.
+
+[Release](https://github.com/czaganelli/ha-ariabox/releases/tag/0.5.3)
+
+## 0.5.2 — 2026-12-11
+
+Correzione riconfigurazione: conserva i dati intermedi, non ripristina gli indirizzi Legacy durante la modifica e aggiorna la stessa config entry. Verifica connessione e collisioni già presenti. Non collaudato su hardware. Logo adattivo ancora in backlog.
+
+[Release](https://github.com/czaganelli/ha-ariabox/releases/tag/0.5.2)
+
+## 0.5.1 — 2026-12-08
+
+Legacy: suggerisce gli entity_id originali YAML in base al nome macchina, opzione attiva di default. Non modifica automaticamente il registro esistente né gli unique_id. Rimuovere la configurazione YAML corrispondente e liberare gli ID prima della nuova configurazione, dopo backup. Corretto registro spegnimento Legacy. Logo invariato. Nessun test su hardware reale.
+
+[Release](https://github.com/czaganelli/ha-ariabox/releases/tag/0.5.1)
+
+## 0.5.0 — 2026-12-06
+
+- Driver Legacy: climate, contatore energia, pressione e reset, 2/3 ventole configurabili. Registro ore escluso.
+- Connessione TCP e lock condivisi per host/porta, controllo slave duplicati in configurazione.
+- Driver attuale predefinito per installazioni esistenti.
+- Logo locale Ariabox.
+
+Configurare ogni macchina separatamente con lo stesso IP/porta e slave distinti. I parametri timeout/retries della prima connessione sono condivisi. Le letture sono serializzate per ciclo, non esiste ancora una coda con priorità scritture o ritardo configurabile. Nessun collaudo hardware; verificare compatibilità card e reset. Non eseguire contemporaneamente il vecchio YAML sullo stesso gateway. Le entità energia legacy possono richiedere aggiornamento della dashboard.
+
+[Release](https://github.com/czaganelli/ha-ariabox/releases/tag/0.5.0)
+
+## v0.4.0 — 2026-12-01
+
+Note di release non disponibili.
+
+[Release](https://github.com/czaganelli/ha-ariabox/releases/tag/v0.4.0)
+
+## 0.3.1 — 2026-11-30
+
+Note di release non disponibili.
+
+[Release](https://github.com/czaganelli/ha-ariabox/releases/tag/0.3.1)
+
+## 0.3.0 — 2026-11-30
+
+Ariabox Modbus v0.3.0
+
+[Release](https://github.com/czaganelli/ha-ariabox/releases/tag/0.3.0)
+
+## Storico precedente (testo originale conservato)
+
 ## 0.2.0
 - Riconfigurazione grafica.
 - Test Modbus.
