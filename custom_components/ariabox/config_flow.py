@@ -36,9 +36,10 @@ def schema(data):
         vol.Required("fan_slave_1", default=data.get("fan_slave_1",1 if legacy else 11)): number_box(1, 247),
         vol.Required("fan_slave_2", default=data.get("fan_slave_2",2 if legacy else 12)): number_box(1, 247),
         vol.Required("fan_slave_3", default=data.get("fan_slave_3",3 if legacy else 13)): number_box(1, 247),
-        vol.Required("second_compressor", default=data.get("second_compressor",False)): bool,
+        vol.Required("second_compressor_mode", default=data.get("second_compressor_mode", ("yes" if data["second_compressor"] else "no") if "second_compressor" in data else "auto")): selector.SelectSelector(selector.SelectSelectorConfig(options=["auto","yes","no"],mode=selector.SelectSelectorMode.DROPDOWN)),
     }
     if legacy:
+        fields.pop(next(k for k in fields if k.schema=="second_compressor_mode"))
         fields[vol.Required("legacy_names",default=data.get("legacy_names",True))]=bool
         fields[vol.Required("pressure_slave",default=data.get("pressure_slave",4))]=number_box(1,247)
         fields[vol.Required("meter_slave",default=data.get("meter_slave",5))]=number_box(1,247)
@@ -76,6 +77,19 @@ async def probe(data,client):
         response=await (client.read_holding_registers(5,count=1,device_id=data["slave"]) if data.get("model")=="legacy" else client.read_input_registers(30006,count=1,device_id=data["slave"]))
         if response.isError() or not response.registers:
             return "cannot_read"
+        if data.get("model")!="legacy":
+            mode=data.get("second_compressor_mode","auto")
+            if mode=="auto":
+                try:
+                    capacity=await client.read_input_registers(30004,count=1,device_id=data["slave"])
+                    if capacity.isError() or not capacity.registers or not 0<capacity.registers[0]<65535:
+                        raise ValueError("Invalid capacity")
+                    data["second_compressor"]=capacity.registers[0]>=200
+                except Exception:
+                    if "second_compressor" not in data:
+                        return "cannot_read"
+            else:
+                data["second_compressor"]=mode=="yes"
     except Exception:
         return "cannot_connect"
     return None
