@@ -17,7 +17,8 @@ async def async_setup_entry(hass,entry):
             if entity_id:
                 registry.async_remove(entity_id)
     devices=dr.async_get(hass)
-    device=devices.async_get_device(identifiers={(DOMAIN,entry.entry_id)})
+    device=next((device for device in dr.async_entries_for_config_entry(devices,entry.entry_id)
+                 if (DOMAIN,entry.entry_id) in device.identifiers),None)
     if device:
         devices.async_update_device(device.id,name=entry.title)
     await hass.config_entries.async_forward_entry_setups(entry,["sensor","climate","switch"])
