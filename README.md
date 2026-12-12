@@ -89,12 +89,18 @@ Le entità aggiuntive hanno ID univoci basati su host, porta, categoria e `id`; 
 
 Per i tipi di registro, la lettura `float32`, l'ordine dei registri, gli intervalli e le precauzioni di scrittura consultare il [manuale Modbus generico](docs/extra_modbus.md).
 
+## Logo automatico per tema (in preparazione)
+
+Su Home Assistant **2026.3 o successivo** i file locali `brand/icon.png`, `brand/logo.png`, `brand/dark_icon.png` e `brand/dark_logo.png` vengono selezionati automaticamente dal frontend secondo il tema. Le versioni normali sono **nere su sfondo trasparente** per il tema chiaro; le versioni `dark_` sono **bianche su sfondo trasparente** per il tema scuro. Il logo originale è conservato come `brand/source-logo.png` e si rigenera con `python scripts/build_brand.py` (Pillow). Non serve impostare automazioni né selezionare un tema nella configurazione Modbus.
+
+**Distribuzione:** preparazione su `main`; il pacchetto della release **0.5.5** non viene modificato retroattivamente. La nuova grafica sarà inclusa nel prossimo tag.
+
 ## Ecosistema
 - [Ariabox Card](https://github.com/czaganelli/ha-ariabox-card): controllo e diagnostica Lovelace.
 - [Smart Scheduler](https://github.com/czaganelli/ha-ariabox-smart-scheduler): gestione coordinata per reparto.
 
 ## Limiti e collaudo
-Le funzionalità pubblicate sono state provate dall'utente su più impianti Home Assistant reali. Verificare registri, reset e compatibilità dashboard prima dell'uso operativo. Il logo adattivo in base al tema resta da completare; le periferiche YAML generiche della 0.5.5 attendono il collaudo sui diversi impianti. Non sostituisce le protezioni hardware.
+Le funzionalità pubblicate sono state provate dall'utente su più impianti Home Assistant reali. Verificare registri, reset e compatibilità dashboard prima dell'uso operativo. Le periferiche YAML generiche della 0.5.5 attendono il collaudo sui diversi impianti. Il logo automatico chiaro/scuro è predisposto su main per la prossima release; il tag 0.5.5 rimane invariato. Non sostituisce le protezioni hardware.
 
 [Storico delle modifiche](CHANGELOG.md).
 
