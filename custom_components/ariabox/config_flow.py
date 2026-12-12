@@ -97,6 +97,14 @@ async def probe(data,client):
 class AriaboxConfigFlow(config_entries.ConfigFlow, domain=DOMAIN):
     VERSION=1
 
+    async def async_step_import(self, import_data):
+        """Create/update a YAML-defined Modbus gateway without probing Ariabox registers."""
+        data = {**import_data, "model": "extra"}
+        uid = f"extra:{data['host'].lower()}:{data['port']}"
+        await self.async_set_unique_id(uid)
+        self._abort_if_unique_id_configured(updates=data, reload_on_update=True)
+        return self.async_create_entry(title=data.get("name") or f"Modbus {data['host']}", data=data)
+
     def _prepare_input(self, user_input, defaults):
         data = normalize({**defaults, **user_input})
         if data.get("model")=="legacy":
@@ -127,6 +135,8 @@ class AriaboxConfigFlow(config_entries.ConfigFlow, domain=DOMAIN):
 
     async def async_step_reconfigure(self,user_input=None):
         entry=self._get_reconfigure_entry()
+        if entry.data.get("model") == "extra":
+            return self.async_abort(reason="not_supported")
         errors={}
         if user_input is not None:
             user_input, missing = self._prepare_input(user_input, getattr(self, "_reconfigure_draft", entry.data))

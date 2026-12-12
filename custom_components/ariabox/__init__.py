@@ -1,8 +1,35 @@
+from homeassistant import config_entries
+from .yaml_config import CONFIG_SCHEMA
+from .extra_modbus import ExtraModbusCoordinator
 from .const import DOMAIN, SECOND_SENSORS
 from homeassistant.helpers import entity_registry as er, device_registry as dr
 from .coordinator import AriaboxCoordinator
 
+async def async_setup(hass, config):
+    """Import additional Modbus gateways from configuration.yaml."""
+    for gateway in config.get(DOMAIN, {}).get("extra_modbus", []):
+        await hass.config_entries.flow.async_init(
+            DOMAIN,
+            context={"source": config_entries.SOURCE_IMPORT},
+            data={**gateway, "model": "extra"},
+        )
+    return True
+
+
 async def async_setup_entry(hass,entry):
+    if entry.data.get("model") == "extra":
+        coordinator = ExtraModbusCoordinator(hass, entry)
+        try:
+            await coordinator.async_config_entry_first_refresh()
+        except Exception:
+            coordinator.close()
+            raise
+        hass.data.setdefault(DOMAIN, {})[entry.entry_id] = coordinator
+        await hass.config_entries.async_forward_entry_setups(
+            entry, ["sensor", "binary_sensor", "switch"]
+        )
+        return True
+
     coordinator=AriaboxCoordinator(hass,entry)
     try:
         await coordinator.async_config_entry_first_refresh()
@@ -25,7 +52,8 @@ async def async_setup_entry(hass,entry):
     return True
 
 async def async_unload_entry(hass,entry):
-    if await hass.config_entries.async_unload_platforms(entry,["sensor","climate","switch"]):
+    platforms = (["sensor", "binary_sensor", "switch"] if entry.data.get("model") == "extra" else ["sensor", "climate", "switch"])
+    if await hass.config_entries.async_unload_platforms(entry, platforms):
         hass.data[DOMAIN].pop(entry.entry_id).close()
         return True
     return False

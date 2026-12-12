@@ -1,9 +1,17 @@
 from homeassistant.components.sensor import SensorEntity
 from .entity import AriaboxEntity
 from .const import DOMAIN,SENSORS,SECOND_SENSORS
+from .extra_modbus import ExtraSensor, iter_definitions
 
 async def async_setup_entry(hass,entry,async_add_entities):
     c=hass.data[DOMAIN][entry.entry_id]
+    if entry.data.get("model") == "extra":
+        async_add_entities([
+            ExtraSensor(c, entry, key, definition)
+            for key, kind, definition in iter_definitions(entry.data)
+            if kind == "sensor"
+        ])
+        return
     if c.legacy:
         async_add_entities([LegacySensor(c,entry,*s) for s in [("power","Consumo istantaneo","kW","power",.01,"measurement"),("energy","Consumo","kWh","energy",1,"total_increasing"),("pressure","Pressione","Pa","pressure",1,"measurement"),(5,"Temperatura","°C","temperature",.1,"measurement")]])
     else:

@@ -1,9 +1,17 @@
 from homeassistant.components.switch import SwitchEntity
 from .entity import AriaboxEntity
 from .const import DOMAIN
+from .extra_modbus import ExtraSwitch, iter_definitions
 
 async def async_setup_entry(hass,entry,async_add_entities):
     c=hass.data[DOMAIN][entry.entry_id]
+    if entry.data.get("model") == "extra":
+        async_add_entities([
+            ExtraSwitch(c, entry, key, definition)
+            for key, kind, definition in iter_definitions(entry.data)
+            if kind == "switch"
+        ])
+        return
     async_add_entities([FanReset(c,entry,i) for i in range(1,len(c.fans)+1)]+([PressureReset(c,entry,'pressure_reset')] if c.legacy else []))
 
 class FanReset(AriaboxEntity,SwitchEntity):
