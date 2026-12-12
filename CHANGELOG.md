@@ -2,6 +2,19 @@
 
 Storico cumulativo delle release pubblicate, dalla più recente. Le funzionalità pianificate non sono considerate pubblicate. Aggiornare questo stesso file a ogni release.
 
+## 0.5.5 — 2026-12-12
+
+- Nuova configurazione opzionale `ariabox: extra_modbus:` in YAML per gateway Modbus TCP anche senza unità Ariabox.
+- Sensori generici: holding/input, uint16/int16/uint32/int32/float32, ordine parole, scala, offset, precisione, intervallo di scansione, metadati Home Assistant.
+- Sensori binari: coil/discrete/holding/input con valore attivo configurabile.
+- Switch: coil/holding, comando ON/OFF configurabile e lettura di conferma.
+- Connessioni Modbus TCP e lock condivisi con i dispositivi Ariabox esistenti quando host e porta coincidono.
+- ID entità aggiuntive stabili per gateway, categoria e ID YAML; nessuna modifica dei loro ID precedenti, driver attuale e Legacy invariati.
+- Schema YAML con controlli su indirizzi, slave, intervalli, duplicati e scritture coil.
+- **Stato del collaudo:** sintassi e configurazione da verificare in CI; test su Home Assistant reale della nuova funzione a cura degli impianti pilota. Logo automatico per tema escluso da questa versione.
+
+[Release](https://github.com/czaganelli/ha-ariabox/releases/tag/0.5.5)
+
 ## 0.5.4 — 2026-12-11
 
 - Aggiornamento API Climate native e Device Registry.
