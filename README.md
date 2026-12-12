@@ -22,11 +22,13 @@ Creare una voce per ogni macchina. Impostare nome, IP, porta (tipicamente 8899),
 
 Per modificare una macchina usare Riconfigura. Prima della migrazione Legacy effettuare un backup, disattivare il vecchio YAML sul gateway e verificare gli ID delle entità e le automazioni. Non cancellare indiscriminatamente le config entry esistenti.
 
-## Periferiche Modbus generiche (0.5.5)
+## Esempio pratico: periferiche Modbus generiche (0.5.5)
 
-Aggiungere in `configuration.yaml`, poi verificare la configurazione e riavviare Home Assistant:
+Con questo esempio si aggiungono un **sensore di temperatura**, un **contatore di energia a 32 bit**, un **sensore di allarme** e uno **switch** allo stesso gateway Modbus TCP. I dispositivi possono utilizzare slave diversi.
 
-~~~yaml
+Aggiungere in `configuration.yaml`, controllare la configurazione e riavviare Home Assistant:
+
+```yaml
 ariabox:
   extra_modbus:
     - name: Quadro produzione
@@ -37,29 +39,55 @@ ariabox:
       sensors:
         - id: temperatura_mandata
           name: Temperatura mandata
+          slave: 6
           address: 5
           register: holding
           data_type: int16
           scale: 0.1
+          precision: 1
           unit_of_measurement: "°C"
           device_class: temperature
+          state_class: measurement
+
+        - id: energia_totale
+          name: Energia totale
+          slave: 5
+          address: 50780
+          register: holding
+          data_type: int32
+          word_order: big
+          scale: 1
+          unit_of_measurement: kWh
+          device_class: energy
+          state_class: total_increasing
+          scan_interval: 60
+
       binary_sensors:
         - id: allarme_generale
           name: Allarme generale
+          slave: 6
           address: 10
           register: discrete
-      switches:
-        - id: abilitazione
-          name: Abilitazione
-          address: 0
-          register: coil
-~~~
+          on_value: 1
 
-Questo esempio è **illustrativo**: sostituire host, slave, indirizzi e registri con quelli documentati dalla propria apparecchiatura. Gli indirizzi sono **zero-based** come nelle API PyModbus; non scrivere su registri senza averne verificato la funzione. Gli switch effettuano scritture e lettura di conferma; gli altri tipi sono in sola lettura.
+      # Abilitare solo dopo aver verificato il registro di comando.
+      # switches:
+      #   - id: abilitazione
+      #     name: Abilitazione
+      #     slave: 6
+      #     address: 0
+      #     register: coil
+      #     on_value: 1
+      #     off_value: 0
+```
 
-È possibile aggiungere diversi gateway alla lista, oppure più entità sotto lo stesso gateway. Le entità hanno ID stabili basati su host, porta, categoria e `id`; modificare questi valori può creare nuove entità. Le entità aggiuntive usano lo stesso pool di connessioni e lock dei driver Ariabox per host/porta identici e non modificano le config entry già presenti.
+**Attenzione:** gli indirizzi sono **esempi**, non una mappa valida per ogni dispositivo. Sostituire IP, slave, registri e fattori di scala con quelli del manuale del proprio hardware. Gli indirizzi nel file sono *zero-based* (come nelle API PyModbus). Lo switch è intenzionalmente commentato per evitare scritture involontarie durante il primo collaudo.
 
-La configurazione completa, le tipologie supportate, i limiti e le precauzioni sono in [docs/extra_modbus.md](docs/extra_modbus.md).
+La stessa configurazione funziona anche senza macchine Ariabox native. Se host e porta coincidono con una Ariabox già configurata, le letture utilizzano la connessione e il lock TCP condivisi. È possibile aggiungere altri gateway con un nuovo elemento sotto `extra_modbus:`, e più entità sotto ogni gateway.
+
+Le entità aggiuntive hanno ID univoci basati su host, porta, categoria e `id`; modificare questi valori può generare nuove entità. Le configurazioni grafiche e gli ID delle Ariabox già esistenti non vengono modificati.
+
+Per i tipi di registro, la lettura `float32`, l'ordine dei registri, gli intervalli e le precauzioni di scrittura consultare il [manuale Modbus generico](docs/extra_modbus.md).
 
 ## Ecosistema
 - [Ariabox Card](https://github.com/czaganelli/ha-ariabox-card): controllo e diagnostica Lovelace.
