@@ -1,6 +1,6 @@
 # Ariabox Modbus
 
-Integrazione personalizzata per Home Assistant per monitorare e controllare le unità Ariabox tramite Modbus TCP. Release documentata: **0.5.12**, PyModbus 3.13.1.
+Integrazione personalizzata per Home Assistant per monitorare e controllare le unità Ariabox tramite Modbus TCP. Release documentata: **0.5.13**, PyModbus 3.13.1.
 
 ## Funzionalità
 - Driver attuale e Legacy selezionabili nella configurazione grafica.
@@ -105,7 +105,7 @@ Se la velocità di una singola ventola Legacy risulta temporaneamente `Non dispo
 
 **Stato:** incluso nella release **0.5.12**; verificare sul campo che la velocità della ventola 2 non diventi indisponibile per un singolo errore transitorio.
 
-## Nomi Legacy su Home Assistant 2026.11+ — correzione in preparazione
+## Nomi Legacy su Home Assistant 2026.11+ — 0.5.13
 
 La versione **0.5.12** aveva tentato di sostituire i nomi predefiniti con
 l'ordine del vecchio YAML, per esempio `Temperatura Ariabox 09`. Le versioni
@@ -114,7 +114,7 @@ predefinito** aggiungendo il dispositivo prima del nome della misura.
 Di conseguenza cambiare `_attr_name` in `Temperatura Ariabox 09` non
 garantisce il risultato; può anche duplicare il nome del dispositivo.
 
-Nel prossimo aggiornamento il driver Legacy fornisce soltanto la parte
+Dalla release 0.5.13 il driver Legacy fornisce soltanto la parte
 relativa alla misura (`Temperatura`, `Pressione`, `Ventola 1`,
 `Consumo Ventola 1`), preservando i nomi dell'integrazione e l'associazione
 al dispositivo. Home Assistant mostrerà per impostazione predefinita
@@ -142,8 +142,9 @@ precedenti rimasti nel registro, usare una stringa esplicita nella riga,
 per esempio `name: Temperatura Ariabox 09`.
 
 Il driver non altera automaticamente i nomi scelti dall'utente nel registro
-delle entità. La 0.5.12 resta la release pubblicata; questa correzione
-documentale e dei nomi interni è predisposta per una successiva release.
+delle entità. Questa modifica è inclusa nella release **0.5.13** e necessita
+collaudo sul dispositivo reale; per ottenere il nome nel formato del vecchio
+YAML nella card, impostare esplicitamente il nome nella riga della card.
 
 ## Tentativo di rinomina dei nomi Legacy — 0.5.12
 
