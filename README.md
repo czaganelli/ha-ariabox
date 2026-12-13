@@ -99,6 +99,12 @@ Per i sensori `Alta pressione sistema` (registro holding `32012`) e `Bassa press
 
 **Stato:** modifica inclusa nella release **0.5.11**. L'interpretazione fisica dei registri è da confermare in collaudo con valori rilevati dal dispositivo; la segnalazione non dimostra che l'unità originaria sia hPa. Il driver Legacy (pressione dell'aria in Pa) non viene modificato. La Card non applica ulteriori moltiplicazioni ai valori.
 
+## Letture intermittenti della velocità ventole Legacy — in preparazione
+
+Se la velocità di una singola ventola Legacy risulta temporaneamente `Non disponibile` mentre la sua potenza continua a essere letta, può essere fallita la lettura Modbus del solo registro input `3`. Per ridurre questi falsi cambi di disponibilità il driver effettua, **solo per la velocità delle ventole Legacy**, un secondo tentativo dopo **200 ms**. Se anche il secondo tentativo fallisce, il sensore resta non disponibile e il log di debug conserva l'errore: il driver **non riutilizza misure vecchie**. Nessuna modifica alle unità in `rpm`, alle altre letture, ai comandi Modbus o agli ID delle entità.
+
+**Stato:** pronto nel ramo `main`, non ancora distribuito nella release 0.5.11.
+
 ## Nomi visualizzati Legacy come il vecchio YAML — in preparazione
 
 Nella migrazione da Modbus YAML al driver Legacy, i nomi mostrati nelle card

@@ -4,6 +4,9 @@ Storico cumulativo delle release pubblicate, dalla più recente. Le funzionalit�
 
 ## In preparazione — NON pubblicato
 
+- **Disponibilità velocità ventole Legacy:** un singolo errore di lettura del registro input `3` non causa immediatamente `unavailable`: il driver riprova **una sola volta dopo 200 ms**, sotto lo stesso lock del gateway. Se anche il secondo tentativo fallisce, il sensore rimane correttamente non disponibile, senza conservare un valore potenzialmente obsoleto.
+- Potenza ventole (registro `31`), driver non Legacy, nomi/ID entità, scale e statistiche invariati. Aggiunti test per successo immediato, recupero dopo errore e fallimento persistente.
+
 - Velocità delle ventole confermata in **rpm** sia per il Legacy sia per il driver attuale; nessuna conversione numerica o modifica di unità rispetto alla 0.5.11.
 - Test di regressione per l'unità rpm delle ventole e la potenza in W.
 

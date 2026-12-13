@@ -6,6 +6,7 @@ from pymodbus.client import AsyncModbusTcpClient
 from homeassistant.helpers.update_coordinator import DataUpdateCoordinator, UpdateFailed
 from .const import SENSORS
 from .write_confirmation import ConfirmationFailed, confirm_register
+from .fan_read_retry import read_fan_speed_once_more
 
 class Gateway:
     def __init__(self,data):
@@ -95,7 +96,20 @@ class AriaboxCoordinator(DataUpdateCoordinator):
                         if key in self.alarm_cache:result[key]=self.alarm_cache[key]
                         continue
                     try:
-                        result[key]=(await self.read(address,1,kind,slave))[0]
+                        if self.legacy and address == 3:
+                            # A single transient input-register failure used
+                            # to remove only this fan-speed entity from the
+                            # update, making it temporarily unavailable while
+                            # the fan-power register remained readable.
+                            # Retry once, still under the shared gateway lock.
+                            async def read_speed():
+                                return (await self.read(address, 1, kind, slave))[0]
+
+                            result[key] = await read_fan_speed_once_more(
+                                read_speed
+                            )
+                        else:
+                            result[key]=(await self.read(address,1,kind,slave))[0]
                         if address in (10,17):self.alarm_cache[key]=result[key]
                     except Exception as exc:
                         self.alarm_cache.pop(key,None)
