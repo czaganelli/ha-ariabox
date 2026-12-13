@@ -51,8 +51,30 @@ class LegacyWriteConfirmationTests(unittest.IsolatedAsyncioTestCase):
         with self.assertRaises(module.ConfirmationFailed) as ctx:
             await module.confirm_register(read, 1, sleep=self.sleep)
         self.assertEqual(ctx.exception.last_value, 0)
-        self.assertAlmostEqual(ctx.exception.elapsed, 3.5)
-        self.assertEqual(ctx.exception.attempts, 6)
+        self.assertAlmostEqual(ctx.exception.elapsed, 10.0)
+        self.assertEqual(ctx.exception.attempts, 12)
+
+    async def test_mode_change_confirmed_after_more_than_3_5_seconds(self):
+        # Register 1 may still return the previous HVAC mode after the
+        # controller acknowledges the write. Never re-send the command.
+        observed = iter([1] * 8 + [3])
+        calls = 0
+
+        async def read():
+            nonlocal calls
+            calls += 1
+            return next(observed)
+
+        self.assertEqual(
+            await module.confirm_register(read, 3, sleep=self.sleep),
+            3,
+        )
+        self.assertEqual(calls, 9)
+        self.assertGreater(sum(self.delays), 3.5)
+
+    async def test_wait_window_is_exactly_10_seconds(self):
+        self.assertEqual(module.LEGACY_CONFIRM_DELAYS[0], 0.0)
+        self.assertAlmostEqual(sum(module.LEGACY_CONFIRM_DELAYS), 10.0)
 
     async def test_transient_read_failure_can_recover(self):
         reads = iter([OSError("read timeout"), 0, 1])

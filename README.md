@@ -70,7 +70,7 @@ con l'accensione e lo spegnimento del modello Legacy (esempio:
 `Registro 0: valore richiesto 1, letto 0`).
 
 Dopo **una sola scrittura Modbus**, il driver legge più volte il registro
-per un massimo di circa **3,5 secondi**, finché il valore non corrisponde
+per un massimo di circa **3,5 secondi** nella release 0.5.10, finché il valore non corrisponde
 a quello richiesto. Se il controller applica il comando con ritardo,
 la richiesta termina correttamente senza ripetere la scrittura.
 
@@ -84,6 +84,14 @@ attuale mantiene i tempi e il comportamento precedenti. Il codice di
 funzione Modbus di scrittura resta invariato. Si raccomanda di verificare
 che l'unità si accenda e si spenga davvero e che lo stato climate
 si aggiorni. Nessuna modifica alle statistiche o agli ID delle entità.
+
+## Conferma Legacy a 10 secondi (preparata per la prossima release)
+
+A seguito di un collaudo con errore `Registro 1: comando 3 inviato ma non confermato dopo 3.50 s; ultimo valore letto 1`, il tempo complessivo delle **attese fra le letture di conferma** del driver Legacy è stato esteso da **3,5 a 10 secondi**. Il timeout effettivo dell'azione può essere leggermente superiore perché comprende anche i tempi di comunicazione Modbus. La prima lettura è immediata e i controlli successivi sono progressivi.
+
+La scrittura Modbus viene eseguita **una sola volta**; non si ripete il comando, non si modifica il driver non Legacy e restano invariati ID, climate e statistiche. Se dopo 10 secondi di attese il registro 1 indica ancora `1` anziché `3`, occorrerà verificare se la macchina rifiuta il cambio modalità o se quel registro segnala uno stato effettivo diverso da quello comandato.
+
+**Stato:** su `main`, non ancora distribuito nella release 0.5.10.
 
 ## Correzione pressione driver attuale (preparata, non ancora rilasciata)
 

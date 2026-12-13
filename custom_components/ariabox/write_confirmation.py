@@ -7,8 +7,9 @@ window, never send a second write as part of confirmation.
 
 import asyncio
 
-# Initial read, followed by up to 3.5 seconds of settling time.
-LEGACY_CONFIRM_DELAYS = (0.0, 0.25, 0.5, 0.75, 1.0, 1.0)
+# Initial read, followed by up to 10 seconds of settling time.
+# Only readbacks are retried; the Modbus write is never repeated.
+LEGACY_CONFIRM_DELAYS = (0.0, 0.25, 0.5, 0.75, 1.0, 1.0, 1.0, 1.0, 1.0, 1.0, 1.0, 1.5)
 
 
 class ConfirmationFailed(Exception):

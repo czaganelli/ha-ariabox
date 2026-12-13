@@ -4,6 +4,10 @@ Storico cumulativo delle release pubblicate, dalla più recente. Le funzionalit�
 
 ## In preparazione — NON pubblicato
 
+- **Legacy:** aumentata da 3,5 a 10 secondi la finestra cumulativa di attesa per le letture di conferma dopo una singola scrittura Modbus (es. cambio modalità registro 1: richiesto 3, letto 1); nessuna ripetizione del comando. Il tempo effettivo può essere maggiore per latenza di rete.
+- Aggiunti test di regressione per l'attesa complessiva di 10 s e per la conferma di un cambio modalità ritardato oltre 3,5 s.
+- Anche dopo 10 s, un valore discordante deve restare un errore: occorrerà verificare mappa dei registri/stato controller se il caso persiste.
+
 - Driver Ariabox **attuale / non Legacy**: corretta la scala dei registri holding `32012` e `32013` da `1` a `0.1`, mantenendo l'unità visualizzata in **bar**. Segnalazione da collaudare: valore precedente 10 volte superiore al reale.
 - Driver Legacy, pressione aria in Pa, non modificato. Card e statistiche non vengono riscritte.
 - Aggiunto test di regressione per unità, registri e fattore di scala.
