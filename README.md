@@ -1,6 +1,6 @@
 # Ariabox Modbus
 
-Integrazione personalizzata per Home Assistant per monitorare e controllare le unità Ariabox tramite Modbus TCP. Release documentata: **0.5.10**, PyModbus 3.13.1.
+Integrazione personalizzata per Home Assistant per monitorare e controllare le unità Ariabox tramite Modbus TCP. Release documentata: **0.5.11**, PyModbus 3.13.1.
 
 ## Funzionalità
 - Driver attuale e Legacy selezionabili nella configurazione grafica.
@@ -85,19 +85,19 @@ funzione Modbus di scrittura resta invariato. Si raccomanda di verificare
 che l'unità si accenda e si spenga davvero e che lo stato climate
 si aggiorni. Nessuna modifica alle statistiche o agli ID delle entità.
 
-## Conferma Legacy a 10 secondi (preparata per la prossima release)
+## Conferma Legacy a 10 secondi — versione 0.5.11
 
 A seguito di un collaudo con errore `Registro 1: comando 3 inviato ma non confermato dopo 3.50 s; ultimo valore letto 1`, il tempo complessivo delle **attese fra le letture di conferma** del driver Legacy è stato esteso da **3,5 a 10 secondi**. Il timeout effettivo dell'azione può essere leggermente superiore perché comprende anche i tempi di comunicazione Modbus. La prima lettura è immediata e i controlli successivi sono progressivi.
 
 La scrittura Modbus viene eseguita **una sola volta**; non si ripete il comando, non si modifica il driver non Legacy e restano invariati ID, climate e statistiche. Se dopo 10 secondi di attese il registro 1 indica ancora `1` anziché `3`, occorrerà verificare se la macchina rifiuta il cambio modalità o se quel registro segnala uno stato effettivo diverso da quello comandato.
 
-**Stato:** su `main`, non ancora distribuito nella release 0.5.10.
+**Stato:** inclusa nella release **0.5.11**. Il limite di 10 s riguarda le attese cumulative fra letture di conferma; la durata totale dell'azione può essere maggiore a causa delle comunicazioni Modbus.
 
-## Correzione pressione driver attuale (preparata, non ancora rilasciata)
+## Correzione pressione driver attuale — versione 0.5.11
 
 Per i sensori `Alta pressione sistema` (registro holding `32012`) e `Bassa pressione sistema` (registro holding `32013`) è predisposto un fattore di scala `0.1` al posto di `1`. Il valore restituito dal registro viene quindi visualizzato in bar come `raw * 0.1` (esempio: `250` → `25.0 bar`), per correggere la lettura riferita come dieci volte maggiore del valore reale.
 
-**Stato:** modifica presente su `main` per la prossima release; NON inclusa nel tag `0.5.10`. L'interpretazione fisica dei registri è da confermare in collaudo con valori rilevati dal dispositivo; la segnalazione non dimostra che l'unità originaria sia hPa. Il driver Legacy (pressione dell'aria in Pa) non viene modificato. La Card non applica ulteriori moltiplicazioni ai valori.
+**Stato:** modifica inclusa nella release **0.5.11**. L'interpretazione fisica dei registri è da confermare in collaudo con valori rilevati dal dispositivo; la segnalazione non dimostra che l'unità originaria sia hPa. Il driver Legacy (pressione dell'aria in Pa) non viene modificato. La Card non applica ulteriori moltiplicazioni ai valori.
 
 ## Installazione
 Aggiungere https://github.com/czaganelli/ha-ariabox come repository personalizzato di tipo Integrazione nel gestore delle integrazioni personalizzate (HACS/Marketplace, secondo la versione installata). Installare, riavviare Home Assistant e aggiungere Ariabox Modbus da Impostazioni > Dispositivi e servizi.

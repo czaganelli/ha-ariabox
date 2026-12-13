@@ -2,7 +2,7 @@
 
 Storico cumulativo delle release pubblicate, dalla più recente. Le funzionalità pianificate non sono considerate pubblicate. Aggiornare questo stesso file a ogni release.
 
-## In preparazione — NON pubblicato
+## 0.5.11 — 2026-12-13
 
 - **Legacy:** aumentata da 3,5 a 10 secondi la finestra cumulativa di attesa per le letture di conferma dopo una singola scrittura Modbus (es. cambio modalità registro 1: richiesto 3, letto 1); nessuna ripetizione del comando. Il tempo effettivo può essere maggiore per latenza di rete.
 - Aggiunti test di regressione per l'attesa complessiva di 10 s e per la conferma di un cambio modalità ritardato oltre 3,5 s.
@@ -11,7 +11,9 @@ Storico cumulativo delle release pubblicate, dalla più recente. Le funzionalit�
 - Driver Ariabox **attuale / non Legacy**: corretta la scala dei registri holding `32012` e `32013` da `1` a `0.1`, mantenendo l'unità visualizzata in **bar**. Segnalazione da collaudare: valore precedente 10 volte superiore al reale.
 - Driver Legacy, pressione aria in Pa, non modificato. Card e statistiche non vengono riscritte.
 - Aggiunto test di regressione per unità, registri e fattore di scala.
-- La modifica non è inclusa nella release 0.5.10 e non è stata ancora verificata sul dispositivo reale.
+- Modifiche precedentemente preparate su `main`, ora incluse nella release 0.5.11; collaudo operativo sui dispositivi reali ancora da eseguire.
+
+[Release](https://github.com/czaganelli/ha-ariabox/releases/tag/0.5.11)
 
 ## 0.5.10 — 2026-12-13
 
