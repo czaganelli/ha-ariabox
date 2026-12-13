@@ -145,7 +145,7 @@ Il driver non altera automaticamente i nomi scelti dall'utente nel registro
 delle entità. La 0.5.12 resta la release pubblicata; questa correzione
 documentale e dei nomi interni è predisposta per una successiva release.
 
-## Nomi visualizzati Legacy come il vecchio YAML — 0.5.12
+## Tentativo di rinomina dei nomi Legacy — 0.5.12
 
 Nella migrazione da Modbus YAML al driver Legacy, i nomi mostrati nelle card
 di Home Assistant possono apparire come `Ariabox 09 Temperatura` invece del
