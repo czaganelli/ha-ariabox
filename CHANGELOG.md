@@ -2,6 +2,17 @@
 
 Storico cumulativo delle release pubblicate, dalla più recente. Le funzionalità pianificate non sono considerate pubblicate. Aggiornare questo stesso file a ogni release.
 
+## 0.5.7 — 2026-12-13
+
+- Migrazione Legacy automatica di vecchie entità Modbus YAML rimaste nel registro e non più attive, dopo l'avvio completo di Home Assistant.
+- Rimozione controllata della **sola voce orfana del registro entità** quando il vecchio ID è occupato: richiesta origine `modbus`, assenza di config entry associata, entità non disabilitata, nessuno stato presente; qualsiasi dubbio o collisione attiva blocca l'operazione.
+- Assegnazione dell'entity ID storico al nuovo sensore Legacy senza cambiare l'unique ID, la climate o la configurazione; le statistiche Recorder non sono eliminate né modificate.
+- La migrazione è ripetibile e lascia invariati i nomi già corretti; nessuna eliminazione automatica per altre integrazioni o sensori ancora attivi.
+- Aggiunti test di sicurezza della migrazione per entità attive, non disponibili, disabilitate e gestite da altre configurazioni.
+- **Collaudo hardware da eseguire**: verificare la continuità dei valori e delle statistiche energetiche, soprattutto se sono presenti serie statistiche con due nomi diversi.
+
+[Release](https://github.com/czaganelli/ha-ariabox/releases/tag/0.5.7)
+
 ## 0.5.6 — 2026-12-13
 
 - **Correzione Legacy:** ID di sensor e switch nel formato storico `tipo_ariabox_XX` (esempio `sensor.pressione_ariabox_09`), evitando il prefisso `ariabox_09_` introdotto dalla generazione automatica dei nomi Home Assistant.

@@ -1,4 +1,5 @@
 from homeassistant import config_entries
+from homeassistant.const import EVENT_HOMEASSISTANT_STARTED
 from .yaml_config import CONFIG_SCHEMA
 from .extra_modbus import ExtraModbusCoordinator
 from .const import DOMAIN, SECOND_SENSORS
@@ -52,9 +53,34 @@ async def async_setup_entry(hass,entry):
     if device:
         devices.async_update_device(device.id,name=entry.title)
     await hass.config_entries.async_forward_entry_setups(entry,["sensor","climate","switch"])
+    if coordinator.legacy and entry.data.get("legacy_names", True):
+        # Wait until all YAML platforms have finished starting. Deleting any
+        # registry entry earlier can mistakenly reclaim a still-loading entity.
+        def reclaim_after_start(_event=None):
+            pending = hass.data.get("ariabox_legacy_reclaim_listeners", {})
+            pending.pop(entry.entry_id, None)
+            if entry.entry_id in hass.data.get(DOMAIN, {}):
+                migrate_legacy_entities(
+                    hass, entry, reclaim_orphans=True
+                )
+
+        if hass.is_running:
+            reclaim_after_start()
+        else:
+            unsubscribe = hass.bus.async_listen_once(
+                EVENT_HOMEASSISTANT_STARTED, reclaim_after_start
+            )
+            hass.data.setdefault(
+                "ariabox_legacy_reclaim_listeners", {}
+            )[entry.entry_id] = unsubscribe
     return True
 
 async def async_unload_entry(hass,entry):
+    unsubscribe = hass.data.get("ariabox_legacy_reclaim_listeners", {}).pop(
+        entry.entry_id, None
+    )
+    if unsubscribe is not None:
+        unsubscribe()
     platforms = (["sensor", "binary_sensor", "switch"] if entry.data.get("model") == "extra" else ["sensor", "climate", "switch"])
     if await hass.config_entries.async_unload_platforms(entry, platforms):
         hass.data[DOMAIN].pop(entry.entry_id).close()

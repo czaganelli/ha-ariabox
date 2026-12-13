@@ -1,6 +1,6 @@
 # Ariabox Modbus
 
-Integrazione personalizzata per Home Assistant per monitorare e controllare le unità Ariabox tramite Modbus TCP. Release documentata: **0.5.6**, PyModbus 3.13.1.
+Integrazione personalizzata per Home Assistant per monitorare e controllare le unità Ariabox tramite Modbus TCP. Release documentata: **0.5.7**, PyModbus 3.13.1.
 
 ## Funzionalità
 - Driver attuale e Legacy selezionabili nella configurazione grafica.
@@ -15,7 +15,16 @@ Integrazione personalizzata per Home Assistant per monitorare e controllare le u
 - Driver Legacy: nessun sensore relativo al secondo compressore, anche se presente in configurazioni storiche.
 - **0.5.5:** Gateway Modbus TCP generici da `configuration.yaml`, con sensori numerici, sensori binari e switch, letture a intervalli configurabili e TCP/lock condivisi quando coincidono host e porta.
 
-## Correzione nomi Legacy — versione 0.5.6
+## Ripristino automatico delle entità Legacy — 0.5.7
+
+La versione 0.5.7 estende la migrazione della 0.5.6. Se l'ID storico è ancora occupato nel registro da **un'entità YAML Modbus non più attiva**, la migrazione può liberarlo **automaticamente dopo che Home Assistant ha completato l'avvio**. Il nuovo driver Legacy recupera così l'ID storico, senza rimuovere o ricreare la configurazione Ariabox e senza toccare le statistiche nel Recorder.
+
+Per sicurezza, il driver procede **solo** se la vecchia voce del registro risulta appartenere a Modbus YAML (piattaforma `modbus`, senza config entry), non è disabilitata manualmente e **non esiste alcuno stato attivo, inattivo o non disponibile** con quell'ID. Se l'origine non è certa, la rinomina viene saltata e compare un avviso nei log: nessuna entità in uso viene sovrascritta.
+
+**Procedura di prova:** fare un backup completo (incluso Recorder), lasciare commentato il vecchio YAML ed effettuare un riavvio completo di Home Assistant. Verificare che `sensor.consumo_ariabox_09` mostri i valori attuali e lo storico prima di eliminare qualsiasi elemento manualmente. Eventuali statistiche già create con il nuovo ID devono essere controllate separatamente: non vengono unite in automatico. Se un sensore non viene rinominato, leggere i log `custom_components.ariabox.legacy_migration` e verificare l'origine dell'entità che occupa il nome.
+
+### Nomi generati dalla versione 0.5.6
+
 
 Per una macchina denominata **Ariabox 09** i sensori e gli switch vengono creati con gli ID tradizionali:
 
@@ -34,7 +43,7 @@ switch.reset_pressione_ariabox_09
 switch.reset_ventola_1_ariabox_09
 ```
 
-Le entità delle ventole 2 e 3, se configurate, seguono lo stesso schema. All'avvio, gli ID errati che corrispondono esattamente agli schemi generati dalle versioni precedenti vengono rinominati automaticamente nel registro Home Assistant **senza modificare gli unique ID**. Gli ID personalizzati e la climate non vengono rinominati. Se il nome corretto è già occupato da una vecchia entità YAML o da un'altra integrazione, la rinomina viene saltata e registrata nei log per evitare sovrascritture.
+Le entità delle ventole 2 e 3, se configurate, seguono lo stesso schema. All'avvio, gli ID errati che corrispondono esattamente agli schemi generati dalle versioni precedenti vengono rinominati automaticamente nel registro Home Assistant **senza modificare gli unique ID**. Gli ID personalizzati e la climate non vengono rinominati. Se il nome è occupato, la 0.5.7 recupera automaticamente soltanto le vecchie voci Modbus YAML sicuramente non più attive; tutti gli altri conflitti vengono registrati senza cancellazioni.
 
 **Prima dell'aggiornamento:** effettuare un backup; dopo il riavvio controllare automazioni, dashboard, template e script che utilizzano gli ID precedenti. Eventuali riferimenti YAML devono essere aggiornati. Per il modello Legacy i sensori del secondo compressore non vengono creati; eventuali vecchie entità secondarie appartenenti alla config entry vengono rimosse dal registro.
 
@@ -117,7 +126,7 @@ Per i tipi di registro, la lettura `float32`, l'ordine dei registri, gli interva
 
 Su Home Assistant **2026.3 o successivo** i file locali `brand/icon.png`, `brand/logo.png`, `brand/dark_icon.png` e `brand/dark_logo.png` vengono selezionati automaticamente dal frontend secondo il tema. Le versioni normali sono **nere su sfondo trasparente** per il tema chiaro; le versioni `dark_` sono **bianche su sfondo trasparente** per il tema scuro. Il logo originale è conservato come `brand/source-logo.png` e si rigenera con `python scripts/build_brand.py` (Pillow). Non serve impostare automazioni né selezionare un tema nella configurazione Modbus.
 
-**Distribuzione:** i nuovi PNG chiaro/scuro sono inclusi nella release **0.5.6**; il tag 0.5.5 non è stato modificato.
+**Distribuzione:** i PNG chiaro/scuro sono stati inclusi dalla release **0.5.6**; i tag precedenti non vengono modificati.
 
 ## Ecosistema
 - [Ariabox Card](https://github.com/czaganelli/ha-ariabox-card): controllo e diagnostica Lovelace.

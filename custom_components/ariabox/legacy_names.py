@@ -55,3 +55,20 @@ def legacy_old_ids(domain, device_slug, key):
         f"{domain}.{device_slug}_{suffix}"
         for suffix in dict.fromkeys((old_suffix, prefix))
     )
+
+
+def can_reclaim_orphan_modbus(entry, state, home_assistant_running):
+    """Allow only an unowned, inactive YAML Modbus registry entry to be removed.
+
+    This is purposefully conservative: a disconnected entity, a disabled entity
+    or a config-entry-owned entity must never be treated as abandoned YAML.
+    The caller must also verify the exact target ID and the new entity's ID.
+    """
+    return bool(
+        home_assistant_running
+        and entry is not None
+        and entry.platform == "modbus"
+        and entry.config_entry_id is None
+        and entry.disabled_by is None
+        and state is None
+    )
