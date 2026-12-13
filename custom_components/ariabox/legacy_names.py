@@ -116,3 +116,12 @@ def legacy_display_name(device_name, key):
             number, address = match.groups()
             label = _FAN_DISPLAY_LABELS[address].format(n=number)
     return f"{label} {device_name}" if label else None
+
+
+def legacy_fan_unit(is_legacy, register, unit):
+    """Use the original YAML fan-speed label without changing register values.
+
+    The legacy fan register 3 historically used 'Giri'. No other register,
+    including fan power in W, or the modern Ariabox driver is affected.
+    """
+    return "Giri" if is_legacy and register == 3 else unit

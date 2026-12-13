@@ -1,6 +1,6 @@
 from homeassistant.components.sensor import SensorEntity
 from .entity import AriaboxEntity
-from .legacy_names import legacy_display_name
+from .legacy_names import legacy_display_name, legacy_fan_unit
 from .const import DOMAIN,SENSORS,SECOND_SENSORS
 from .extra_modbus import ExtraSensor, iter_definitions
 
@@ -51,7 +51,7 @@ class FanSensor(AriaboxEntity,SensorEntity):
             if c.legacy and entry.data.get("legacy_names", True)
             else f"Ventola {i} {n}"
         )
-        self._attr_native_unit_of_measurement=u
+        self._attr_native_unit_of_measurement=legacy_fan_unit(c.legacy, a, u)
         self._attr_device_class=d
     @property
     def available(self):return super().available and self.key in self.coordinator.data
