@@ -99,10 +99,6 @@ Per i sensori `Alta pressione sistema` (registro holding `32012`) e `Bassa press
 
 **Stato:** modifica inclusa nella release **0.5.11**. L'interpretazione fisica dei registri è da confermare in collaudo con valori rilevati dal dispositivo; la segnalazione non dimostra che l'unità originaria sia hPa. Il driver Legacy (pressione dell'aria in Pa) non viene modificato. La Card non applica ulteriori moltiplicazioni ai valori.
 
-## Unità velocità ventole Legacy — in preparazione
-
-La velocità delle ventole del modello **Legacy** (registro input `3`) torna a essere mostrata in **Giri**, come nel precedente Modbus YAML, anziché `rpm`. Cambia **solo l'etichetta dell'unità**: il numero letto dal registro non è moltiplicato o convertito. Le ventole del driver non Legacy restano in `rpm`; i consumi delle ventole rimangono in `W`. Nessuna modifica agli ID, alla climate o ai valori registrati.
-
 ## Nomi visualizzati Legacy come il vecchio YAML — in preparazione
 
 Nella migrazione da Modbus YAML al driver Legacy, i nomi mostrati nelle card

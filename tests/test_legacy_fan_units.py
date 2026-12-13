@@ -1,33 +1,26 @@
-"""Ensure Ariabox Legacy fan speed matches previous Modbus YAML labels."""
-import importlib.util
+"""Fan speed remains in rpm for both Ariabox driver generations."""
 import pathlib
 import unittest
 
 PATH = (
     pathlib.Path(__file__).resolve().parents[1]
-    / "custom_components" / "ariabox" / "legacy_names.py"
+    / "custom_components" / "ariabox" / "sensor.py"
 )
-spec = importlib.util.spec_from_file_location("legacy_units_under_test", PATH)
-module = importlib.util.module_from_spec(spec)
-spec.loader.exec_module(module)
 
 
-class LegacyFanUnitTests(unittest.TestCase):
-    def test_legacy_speed_uses_original_giri_unit(self):
-        for fan in (1, 2, 3):
-            with self.subTest(fan=fan):
-                self.assertEqual(module.legacy_fan_unit(True, 3, "rpm"), "Giri")
+class FanSpeedUnitTests(unittest.TestCase):
+    def test_shared_fan_speed_spec_uses_rpm(self):
+        source = PATH.read_text(encoding="utf-8")
+        self.assertIn('(3,"Velocità","rpm",None)', source)
 
-    def test_nonlegacy_speed_keeps_rpm(self):
-        self.assertEqual(module.legacy_fan_unit(False, 3, "rpm"), "rpm")
+    def test_no_legacy_unit_override(self):
+        source = PATH.read_text(encoding="utf-8")
+        self.assertIn("self._attr_native_unit_of_measurement=u", source)
+        self.assertNotIn("legacy_fan_unit", source)
 
-    def test_legacy_power_and_alarm_units_unchanged(self):
-        self.assertEqual(module.legacy_fan_unit(True, 31, "W"), "W")
-        self.assertIsNone(module.legacy_fan_unit(True, 10, None))
-        self.assertIsNone(module.legacy_fan_unit(True, 17, None))
-
-    def test_other_sensor_units_unchanged(self):
-        self.assertEqual(module.legacy_fan_unit(True, 5, "°C"), "°C")
+    def test_power_unit_unchanged(self):
+        source = PATH.read_text(encoding="utf-8")
+        self.assertIn('(31,"Potenza","W","power")', source)
 
 
 if __name__ == "__main__":
