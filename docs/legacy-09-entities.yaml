@@ -1,0 +1,32 @@
+# Ariabox 09 Legacy — nomi visualizzati come nel vecchio Modbus YAML
+#
+# Esempio da incollare nell'editor YAML di una card Entità Lovelace.
+# Presuppone che gli entity_id siano stati migrati al formato storico
+# dalla versione 0.5.9. Verificare che gli ID coincidano con quelli
+# effettivamente presenti nella propria installazione.
+#
+# La card modifica solo i nomi mostrati, non il Registro entità.
+type: entities
+title: Ariabox 09
+show_header_toggle: false
+entities:
+  - entity: sensor.consumo_istantaneo_ariabox_09
+    name: Consumo istantaneo Ariabox 09
+  - entity: sensor.consumo_ariabox_09
+    name: Consumo Ariabox 09
+  - entity: sensor.temperatura_ariabox_09
+    name: Temperatura Ariabox 09
+  - entity: sensor.pressione_ariabox_09
+    name: Pressione Ariabox 09
+  - entity: sensor.ventola_1_ariabox_09
+    name: Ventola 1 Ariabox 09
+  - entity: sensor.ventola_2_ariabox_09
+    name: Ventola 2 Ariabox 09
+  - entity: sensor.ventola_3_ariabox_09
+    name: Ventola 3 Ariabox 09
+  - entity: sensor.consumo_ventola_1_ariabox_09
+    name: Consumo Ventola 1 Ariabox 09
+  - entity: sensor.consumo_ventola_2_ariabox_09
+    name: Consumo Ventola 2 Ariabox 09
+  - entity: sensor.consumo_ventola_3_ariabox_09
+    name: Consumo Ventola 3 Ariabox 09

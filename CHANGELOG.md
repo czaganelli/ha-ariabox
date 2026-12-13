@@ -2,13 +2,16 @@
 
 Storico cumulativo delle release pubblicate, dalla più recente. Le funzionalità pianificate non sono considerate pubblicate. Aggiornare questo stesso file a ogni release.
 
-## In preparazione — NON pubblicato
+## 0.5.14 — 2026-12-13
 
 - **RS485 Legacy:** pausa configurabile tra richieste Modbus TCP dirette agli slave del singolo convertitore, valore iniziale `150 ms` (`rs485_gap_ms`, intervallo 0–1000 ms, 0 per disattivare). Attesa calcolata dalla fine della risposta o timeout precedente, protetta dal lock già condiviso sul gateway.
 - Applicata a letture input/holding, coil, scritture e letture di conferma Legacy. Non si aggiungono ripetizioni automatiche delle scritture e il tempo di conferma di 10 s resta invariato; il nuovo intervallo può aumentare la durata effettiva delle operazioni.
 - **Diagnostica per slave RS485:** conteggio cumulativo degli errori di lettura con numero slave, tipo registro, indirizzo e motivo; warning al primo errore e alle soglie successive, debug negli altri casi.
 - Driver non Legacy invariato. Nessuna modifica a entity ID, unique ID, sensori, unità o storico Recorder. Letture ritardate e frammentazione delle risposte TCP non sono automaticamente corrette: PyModbus continua a gestire i Transaction ID.
 - Test per primo accesso, intervallo effettivo, timeout, disattivazione della pausa e per la configurazione.
+- Aggiunta una card Entità YAML di esempio (`docs/legacy-09-entities.yaml`) per visualizzare i nomi del vecchio YAML nell'ordine «misura + Ariabox 09». Home Assistant 2026.11 gestisce i nomi della dashboard indipendentemente dal friendly name storico: nessuna rinomina automatica del registro, né variazione degli ID.
+
+[Release](https://github.com/czaganelli/ha-ariabox/releases/tag/0.5.14)
 
 ## 0.5.13 — 2026-12-13
 

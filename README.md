@@ -1,6 +1,6 @@
 # Ariabox Modbus
 
-Integrazione personalizzata per Home Assistant per monitorare e controllare le unità Ariabox tramite Modbus TCP. Release documentata: **0.5.13**, PyModbus 3.13.1.
+Integrazione personalizzata per Home Assistant per monitorare e controllare le unità Ariabox tramite Modbus TCP. Release documentata: **0.5.14**, PyModbus 3.13.1.
 
 ## Funzionalità
 - Driver attuale e Legacy selezionabili nella configurazione grafica.
@@ -167,7 +167,7 @@ le altre integrazioni e Ariabox ancora gestite tramite YAML.
 Home Assistant continua a rispettare le eventuali personalizzazioni
 esplicite del nome configurate tramite l'interfaccia utente.
 
-## Pausa inter-request RS485 per Legacy — in preparazione
+## Pausa inter-request RS485 per Legacy — 0.5.14
 
 Ogni Ariabox ha un convertitore Ethernet/RS485 dedicato. Il driver Legacy
 interroga in sequenza gli slave 1–6 dietro il singolo convertitore. In caso
@@ -191,6 +191,22 @@ non sovraccaricare il registro eventi. Gli altri sono nel log debug.
 tardive, timeout fisici o eventuali altre connessioni TCP allo stesso
 convertitore. Non modifica il driver non Legacy e non risolve il diverso
 ordine dei friendly name nella dashboard.
+
+## Card con friendly name storici — 0.5.14
+
+Il file [`docs/legacy-09-entities.yaml`](docs/legacy-09-entities.yaml)
+contiene una card Entità completa con i nomi del vecchio YAML:
+`Temperatura Ariabox 09`, `Pressione Ariabox 09`, `Ventola 1 Ariabox 09`,
+`Consumo Ventola 1 Ariabox 09`, ecc. Incollarlo nell'editor YAML della
+card o usare singolarmente le righe `name:` nella dashboard esistente.
+**Non occorre riavviare** per la sola modifica Lovelace, ma il riavvio
+è necessario per caricare il driver aggiornato.
+
+Home Assistant 2026.11 genera di default le etichette delle card combinando
+i nomi di dispositivo ed entità: il driver non può imporre l'ordine inverso
+alle card standard senza personalizzarne la configurazione. Il file di esempio
+**non cambia** `entity_id`, `unique_id`, nomi scelti dall'utente, entità
+del registro o statistiche Recorder.
 
 ## Installazione
 Aggiungere https://github.com/czaganelli/ha-ariabox come repository personalizzato di tipo Integrazione nel gestore delle integrazioni personalizzate (HACS/Marketplace, secondo la versione installata). Installare, riavviare Home Assistant e aggiungere Ariabox Modbus da Impostazioni > Dispositivi e servizi.
