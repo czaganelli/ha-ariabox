@@ -105,6 +105,46 @@ Se la velocità di una singola ventola Legacy risulta temporaneamente `Non dispo
 
 **Stato:** incluso nella release **0.5.12**; verificare sul campo che la velocità della ventola 2 non diventi indisponibile per un singolo errore transitorio.
 
+## Nomi Legacy su Home Assistant 2026.11+ — correzione in preparazione
+
+La versione **0.5.12** aveva tentato di sostituire i nomi predefiniti con
+l'ordine del vecchio YAML, per esempio `Temperatura Ariabox 09`. Le versioni
+recenti di Home Assistant invece **compongono automaticamente il nome
+predefinito** aggiungendo il dispositivo prima del nome della misura.
+Di conseguenza cambiare `_attr_name` in `Temperatura Ariabox 09` non
+garantisce il risultato; può anche duplicare il nome del dispositivo.
+
+Nel prossimo aggiornamento il driver Legacy fornisce soltanto la parte
+relativa alla misura (`Temperatura`, `Pressione`, `Ventola 1`,
+`Consumo Ventola 1`), preservando i nomi dell'integrazione e l'associazione
+al dispositivo. Home Assistant mostrerà per impostazione predefinita
+`Ariabox 09 Temperatura`.
+
+**Per ottenere la disposizione storica nella card Entità** senza cambiare
+`entity_id`, configurare il campo *Nome* della singola riga come
+*Composto* con le parti **Entità**, poi **Dispositivo**. In YAML Lovelace:
+
+```yaml
+type: entities
+entities:
+  - entity: sensor.temperatura_ariabox_09
+    name:
+      - type: entity
+      - type: device
+  - entity: sensor.ventola_1_ariabox_09
+    name:
+      - type: entity
+      - type: device
+```
+
+Per una resa indipendente da nomi personalizzati e da eventuali valori
+precedenti rimasti nel registro, usare una stringa esplicita nella riga,
+per esempio `name: Temperatura Ariabox 09`.
+
+Il driver non altera automaticamente i nomi scelti dall'utente nel registro
+delle entità. La 0.5.12 resta la release pubblicata; questa correzione
+documentale e dei nomi interni è predisposta per una successiva release.
+
 ## Nomi visualizzati Legacy come il vecchio YAML — 0.5.12
 
 Nella migrazione da Modbus YAML al driver Legacy, i nomi mostrati nelle card

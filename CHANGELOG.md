@@ -2,6 +2,13 @@
 
 Storico cumulativo delle release pubblicate, dalla più recente. Le funzionalità pianificate non sono considerate pubblicate. Aggiornare questo stesso file a ogni release.
 
+## In preparazione — NON pubblicato
+
+- **Correzione naming HA 2026.11+:** il tentativo della 0.5.12 di cambiare l'ordine del friendly name globale non è efficace con i nomi composti automaticamente da Home Assistant; evitare nomi interni del tipo `Temperatura Ariabox 09` che potrebbero provocare duplicazione del dispositivo.
+- Il driver Legacy usa per `_attr_name` il solo nome della misura (`Temperatura`, `Ventola 1`, `Consumo Ventola 1`), mantenendo associazione al dispositivo, `entity_id`, `unique_id`, storico e nomi personalizzati.
+- Documentata la configurazione *Entità → Dispositivo* della card Entità per ottenere `Temperatura Ariabox 09` nell'interfaccia, senza modificare il registro delle entità.
+- Aggiunti test per separazione tra nome interno e nome completo da visualizzare.
+
 ## 0.5.12 — 2026-12-13
 
 - **Disponibilità velocità ventole Legacy:** un singolo errore di lettura del registro input `3` non causa immediatamente `unavailable`: il driver riprova **una sola volta dopo 200 ms**, sotto lo stesso lock del gateway. Se anche il secondo tentativo fallisce, il sensore rimane correttamente non disponibile, senza conservare un valore potenzialmente obsoleto.

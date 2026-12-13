@@ -108,11 +108,22 @@ def legacy_display_name(device_name, key):
     For example: 'Consumo istantaneo Ariabox 09' and
     'Ventola 1 Ariabox 09'. Unknown keys are left to their entity classes.
     """
+    label = legacy_entity_name(key)
+    return f"{label} {device_name}" if label else None
+
+
+def legacy_entity_name(key):
+    """Legacy YAML measurement label without the device name.
+
+    HA 2026.11 and later compose device + entity names for default display,
+    even for entities whose suggested entity ID uses the old YAML pattern.
+    """
     key = str(key)
     label = _LEGACY_DISPLAY_LABELS.get(key)
-    if label is None:
-        match = re.fullmatch(r"fan_([1-3])_(3|31|10|17|reset)", key)
-        if match:
-            number, address = match.groups()
-            label = _FAN_DISPLAY_LABELS[address].format(n=number)
-    return f"{label} {device_name}" if label else None
+    if label is not None:
+        return label
+    match = re.fullmatch(r"fan_([1-3])_(3|31|10|17|reset)", key)
+    if match is None:
+        return None
+    number, address = match.groups()
+    return _FAN_DISPLAY_LABELS[address].format(n=number)

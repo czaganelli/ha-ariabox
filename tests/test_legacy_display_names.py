@@ -60,6 +60,35 @@ class LegacyFriendlyNameTests(unittest.TestCase):
             "Reset ventola 3 Ariabox 09",
         )
 
+
+    def test_driver_entity_name_is_only_measurement_label(self):
+        names = {
+            "legacy_power": "Consumo istantaneo",
+            "legacy_energy": "Consumo",
+            "legacy_pressure": "Pressione",
+            "legacy_5": "Temperatura",
+            "fan_1_3": "Ventola 1",
+            "fan_2_3": "Ventola 2",
+            "fan_1_31": "Consumo Ventola 1",
+            "fan_3_31": "Consumo Ventola 3",
+        }
+        for key, label in names.items():
+            with self.subTest(key=key):
+                self.assertEqual(module.legacy_entity_name(key), label)
+                self.assertEqual(
+                    module.legacy_display_name("Ariabox 09", key),
+                    label + " Ariabox 09",
+                )
+
+    def test_entity_classes_do_not_embed_device_name_in_own_name(self):
+        root = PATH.parents[0]
+        sensor = (root / "sensor.py").read_text(encoding="utf-8")
+        switches = (root / "switch.py").read_text(encoding="utf-8")
+        self.assertIn("from .legacy_names import legacy_entity_name", sensor)
+        self.assertIn("from .legacy_names import legacy_entity_name", switches)
+        self.assertNotIn("legacy_display_name(entry.title", sensor)
+        self.assertNotIn("legacy_display_name(entry.title", switches)
+
     def test_display_labels_are_independent_of_entity_id(self):
         # The friendly-name change must not alter the historic identifiers.
         self.assertEqual(
