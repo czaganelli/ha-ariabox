@@ -2,7 +2,7 @@
 
 Storico cumulativo delle release pubblicate, dalla più recente. Le funzionalità pianificate non sono considerate pubblicate. Aggiornare questo stesso file a ogni release.
 
-## In preparazione — NON pubblicato
+## 0.5.12 — 2026-12-13
 
 - **Disponibilità velocità ventole Legacy:** un singolo errore di lettura del registro input `3` non causa immediatamente `unavailable`: il driver riprova **una sola volta dopo 200 ms**, sotto lo stesso lock del gateway. Se anche il secondo tentativo fallisce, il sensore rimane correttamente non disponibile, senza conservare un valore potenzialmente obsoleto.
 - Potenza ventole (registro `31`), driver non Legacy, nomi/ID entità, scale e statistiche invariati. Aggiunti test per successo immediato, recupero dopo errore e fallimento persistente.
@@ -14,7 +14,9 @@ Storico cumulativo delle release pubblicate, dalla più recente. Le funzionalit�
 - Solo `friendly_name` predefinito; nessun cambio agli `entity_id`, `unique_id`, valori/scale, statistiche o climate.
 - Driver non Legacy, altre Ariabox e sensori Modbus YAML rimangono invariati. Le personalizzazioni esplicite dei nomi in Home Assistant restano prioritarie.
 - Aggiunti test di regressione per l'ordine dei nomi di sensori, ventole, allarmi e reset, e per gli entity ID originari.
-- Collaudo dei nomi visualizzati richiesto al prossimo aggiornamento.
+- Da collaudare sul dispositivo reale: nomi visualizzati, stabilità del sensore velocità ventola 2 e comportamento dopo eventuali due letture fallite.
+
+[Release](https://github.com/czaganelli/ha-ariabox/releases/tag/0.5.12)
 
 ## 0.5.11 — 2026-12-13
 
@@ -25,7 +27,7 @@ Storico cumulativo delle release pubblicate, dalla più recente. Le funzionalit�
 - Driver Ariabox **attuale / non Legacy**: corretta la scala dei registri holding `32012` e `32013` da `1` a `0.1`, mantenendo l'unità visualizzata in **bar**. Segnalazione da collaudare: valore precedente 10 volte superiore al reale.
 - Driver Legacy, pressione aria in Pa, non modificato. Card e statistiche non vengono riscritte.
 - Aggiunto test di regressione per unità, registri e fattore di scala.
-- Modifiche precedentemente preparate su `main`, ora incluse nella release 0.5.11; collaudo operativo sui dispositivi reali ancora da eseguire.
+- **Collaudo sul campo confermato:** pressioni alta/bassa sul driver non Legacy corrette e attesa di conferma Legacy di 10 s efficace sui comandi. Prove comunicate dall'utente il 13 dicembre 2026.
 
 [Release](https://github.com/czaganelli/ha-ariabox/releases/tag/0.5.11)
 

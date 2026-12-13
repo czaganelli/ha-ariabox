@@ -1,6 +1,6 @@
 # Ariabox Modbus
 
-Integrazione personalizzata per Home Assistant per monitorare e controllare le unità Ariabox tramite Modbus TCP. Release documentata: **0.5.11**, PyModbus 3.13.1.
+Integrazione personalizzata per Home Assistant per monitorare e controllare le unità Ariabox tramite Modbus TCP. Release documentata: **0.5.12**, PyModbus 3.13.1.
 
 ## Funzionalità
 - Driver attuale e Legacy selezionabili nella configurazione grafica.
@@ -99,18 +99,17 @@ Per i sensori `Alta pressione sistema` (registro holding `32012`) e `Bassa press
 
 **Stato:** modifica inclusa nella release **0.5.11**. L'interpretazione fisica dei registri è da confermare in collaudo con valori rilevati dal dispositivo; la segnalazione non dimostra che l'unità originaria sia hPa. Il driver Legacy (pressione dell'aria in Pa) non viene modificato. La Card non applica ulteriori moltiplicazioni ai valori.
 
-## Letture intermittenti della velocità ventole Legacy — in preparazione
+## Letture intermittenti della velocità ventole Legacy — 0.5.12
 
 Se la velocità di una singola ventola Legacy risulta temporaneamente `Non disponibile` mentre la sua potenza continua a essere letta, può essere fallita la lettura Modbus del solo registro input `3`. Per ridurre questi falsi cambi di disponibilità il driver effettua, **solo per la velocità delle ventole Legacy**, un secondo tentativo dopo **200 ms**. Se anche il secondo tentativo fallisce, il sensore resta non disponibile e il log di debug conserva l'errore: il driver **non riutilizza misure vecchie**. Nessuna modifica alle unità in `rpm`, alle altre letture, ai comandi Modbus o agli ID delle entità.
 
-**Stato:** pronto nel ramo `main`, non ancora distribuito nella release 0.5.11.
+**Stato:** incluso nella release **0.5.12**; verificare sul campo che la velocità della ventola 2 non diventi indisponibile per un singolo errore transitorio.
 
-## Nomi visualizzati Legacy come il vecchio YAML — in preparazione
+## Nomi visualizzati Legacy come il vecchio YAML — 0.5.12
 
 Nella migrazione da Modbus YAML al driver Legacy, i nomi mostrati nelle card
 di Home Assistant possono apparire come `Ariabox 09 Temperatura` invece del
-precedente `Temperatura Ariabox 09`. È predisposta su `main`, **non ancora
-rilasciata**, una correzione che ripristina lo stesso ordine dei nomi
+precedente `Temperatura Ariabox 09`. La release **0.5.12** contiene una correzione che ripristina lo stesso ordine dei nomi
 visibili del vecchio YAML, ad esempio:
 
 - `Consumo istantaneo Ariabox 09`
