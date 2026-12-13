@@ -2,6 +2,18 @@
 
 Storico cumulativo delle release pubblicate, dalla più recente. Le funzionalità pianificate non sono considerate pubblicate. Aggiornare questo stesso file a ogni release.
 
+## 0.5.8 — 2026-12-13
+
+- **Correzione migrazione Legacy** per le entità YAML Modbus orfane visualizzate da Home Assistant come `unavailable` con attributo `restored: true` anche dopo la rimozione dello YAML.
+- Identificazione delle entità Modbus realmente attive con il registro delle piattaforme: le entità attive non sono mai sovrascritte, anche se indisponibili.
+- Recupero dell'ID precedente solo per voci Modbus YAML non possedute da altre config entry, non disabilitate e sicuramente non attive.
+- Eventuale stato ripristinato rimosso dalla state machine dopo la rimozione della sola voce orfana del registro; le statistiche Recorder non sono eliminate.
+- Log diagnostici estesi per i conflitti non risolti (`platform`, `config_entry_id`, `state`, `restored`, `active_modbus`).
+- Aggiunti test di regressione per `restored: true`, entità indisponibili realmente attive, registrazioni disabilitate e altre integrazioni.
+- Collaudo su Home Assistant reale necessario, in particolare per la continuità del contatore energetico.
+
+[Release](https://github.com/czaganelli/ha-ariabox/releases/tag/0.5.8)
+
 ## 0.5.7 — 2026-12-13
 
 - Migrazione Legacy automatica di vecchie entità Modbus YAML rimaste nel registro e non più attive, dopo l'avvio completo di Home Assistant.

@@ -1,8 +1,9 @@
-"""Migrate Ariabox Legacy entity IDs and reclaim inactive old Modbus YAML IDs."""
+"""Migrate Ariabox Legacy IDs and reclaim verified abandoned YAML Modbus IDs."""
 
 import logging
 
 from homeassistant.helpers import entity_registry as er
+from homeassistant.helpers.entity_platform import async_get_platforms
 from homeassistant.util import slugify
 
 from .const import DOMAIN
@@ -16,15 +17,12 @@ _LOGGER = logging.getLogger(__name__)
 
 
 def migrate_legacy_entities(hass, config_entry, *, reclaim_orphans=False):
-    """Rename only recognized driver-generated Legacy IDs.
+    """Migrate only recognized generated IDs and proven orphan Modbus YAML IDs.
 
-    At normal HA startup the first pass does not delete anything. A second
-    pass, after HA_STARTED, may remove a stale *unowned* old YAML Modbus
-    registry entry, but never a currently running state, a disabled entry,
-    or any entry owned by another config entry. The recorder database and
-    its statistic_id are never touched here.
-
-    Explicitly customized entity IDs and the climate entity are preserved.
+    At startup no stale entry is removed; only after HA has started is
+    reclamation allowed. A restored unavailable state is not a running entity.
+    Never delete a live platform entity, an owned/disabled registry record, or
+    a registry entry belonging to another integration. Recorder data untouched.
     """
     if (
         config_entry.data.get("model") != "legacy"
@@ -47,6 +45,15 @@ def migrate_legacy_entities(hass, config_entry, *, reclaim_orphans=False):
             specs.append(("sensor", f"fan_{fan_number}_{suffix}"))
         specs.append(("switch", f"fan_{fan_number}_reset"))
 
+    # Collect actual Modbus entities, as opposed to their restored ghost states.
+    # This is checked even if the old state is 'unavailable'.
+    active_modbus = {
+        entity_id
+        for platform in async_get_platforms(hass, "modbus")
+        for entity_id in platform.entities
+    }
+    can_reclaim_now = reclaim_orphans and hass.is_running
+
     for domain, key in specs:
         unique_id = f"{config_entry.entry_id}_{key}"
         old_id = registry.async_get_entity_id(domain, DOMAIN, unique_id)
@@ -56,7 +63,6 @@ def migrate_legacy_entities(hass, config_entry, *, reclaim_orphans=False):
         if target_id is None or old_id == target_id:
             continue
         if old_id not in legacy_old_ids(domain, device_slug, key):
-            # Preserve manual/custom IDs from any version.
             _LOGGER.debug("Preserving customized Legacy entity ID %s", old_id)
             continue
 
@@ -64,34 +70,55 @@ def migrate_legacy_entities(hass, config_entry, *, reclaim_orphans=False):
         state = hass.states.get(target_id)
         if incumbent is not None or state is not None:
             if can_reclaim_orphan_modbus(
-                incumbent, state, reclaim_orphans and hass.is_running
+                incumbent,
+                state,
+                can_reclaim_now,
+                target_id in active_modbus,
             ):
                 try:
-                    # Removing an entity registry record does not delete
-                    # Recorder long-term statistics. The replacement keeps
-                    # the original entity_id/statistic_id.
                     registry.async_remove(target_id)
+                    # HA may retain the unavailable/restored ghost state
+                    # until it processes the registry update event. Clear it
+                    # only if it is *still* the verified restored state and
+                    # there is no corresponding active Modbus platform entity.
+                    lingering = hass.states.get(target_id)
+                    if (
+                        lingering is not None
+                        and lingering.state == "unavailable"
+                        and lingering.attributes.get("restored") is True
+                        and target_id not in active_modbus
+                    ):
+                        hass.states.async_remove(target_id)
                     _LOGGER.info(
-                        "Removed inactive old YAML Modbus registry entry %s "
-                        "to preserve the original Legacy ID and history",
+                        "Reclaimed abandoned Modbus YAML entity %s; "
+                        "existing Recorder history is kept",
                         target_id,
                     )
                 except (KeyError, ValueError) as exc:
                     _LOGGER.warning(
-                        "Cannot reclaim old YAML registry ID %s: %s",
+                        "Cannot reclaim abandoned YAML entity %s: %s",
                         target_id, exc,
                     )
                     continue
             else:
                 _LOGGER.warning(
-                    "Cannot migrate %s -> %s: the desired ID belongs to an "
-                    "active, disabled, config-entry-owned, or unverified "
-                    "entity. Nothing was deleted; resolve manually if needed",
-                    old_id, target_id,
+                    "Cannot migrate %s -> %s: existing entity is not a "
+                    "verified inactive Modbus YAML orphan. "
+                    "platform=%s config_entry_id=%s disabled_by=%s "
+                    "state=%s restored=%s active_modbus=%s "
+                    "(reclaim_after_start=%s). No data was removed",
+                    old_id,
+                    target_id,
+                    getattr(incumbent, "platform", None),
+                    getattr(incumbent, "config_entry_id", None),
+                    getattr(incumbent, "disabled_by", None),
+                    getattr(state, "state", None),
+                    getattr(state, "attributes", {}).get("restored"),
+                    target_id in active_modbus,
+                    can_reclaim_now,
                 )
                 continue
 
-        # Double-check the target is free before renaming the new entry.
         if registry.async_get(target_id) is not None or hass.states.get(target_id):
             _LOGGER.warning("Legacy target %s is still occupied", target_id)
             continue

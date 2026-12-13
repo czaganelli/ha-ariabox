@@ -1,6 +1,6 @@
 # Ariabox Modbus
 
-Integrazione personalizzata per Home Assistant per monitorare e controllare le unità Ariabox tramite Modbus TCP. Release documentata: **0.5.7**, PyModbus 3.13.1.
+Integrazione personalizzata per Home Assistant per monitorare e controllare le unità Ariabox tramite Modbus TCP. Release documentata: **0.5.8**, PyModbus 3.13.1.
 
 ## Funzionalità
 - Driver attuale e Legacy selezionabili nella configurazione grafica.
@@ -15,7 +15,17 @@ Integrazione personalizzata per Home Assistant per monitorare e controllare le u
 - Driver Legacy: nessun sensore relativo al secondo compressore, anche se presente in configurazioni storiche.
 - **0.5.5:** Gateway Modbus TCP generici da `configuration.yaml`, con sensori numerici, sensori binari e switch, letture a intervalli configurabili e TCP/lock condivisi quando coincidono host e porta.
 
-## Ripristino automatico delle entità Legacy — 0.5.7
+## Ripristino automatico delle entità Legacy — 0.5.8
+
+**Novità 0.5.8:** Home Assistant può mantenere una vecchia entità YAML nel registro come stato `unavailable` con attributo `restored: true`, anche se lo YAML è già stato commentato. La 0.5.7 trattava questi stati ripristinati come entità attive e non poteva recuperarne gli ID.
+
+La 0.5.8 distingue lo **stato ripristinato** dall'**entità effettivamente caricata** interrogando anche le piattaforme Modbus correnti: se la voce appartiene a un vecchio Modbus YAML senza config entry e non è disabilitata, nessuna piattaforma Modbus la utilizza e il suo unico stato è `unavailable`/`restored: true`, la migrazione libera il nome e lo assegna al nuovo driver. Non tocca le statistiche Recorder.
+
+Quando un conflitto non è risolvibile in sicurezza, i log ora indicano `platform`, `config_entry_id`, `disabled_by`, `state`, `restored` e `active_modbus`, per capire con precisione perché il vecchio nome rimane occupato.
+
+**Nota:** nessuna automazione di cancellazione è prevista per sensori ancora attivi o per entità non verificabili; effettuare il backup completo prima dell'installazione e verificare lo storico energetico dopo il riavvio.
+
+### Procedura introdotta nella 0.5.7
 
 La versione 0.5.7 estende la migrazione della 0.5.6. Se l'ID storico è ancora occupato nel registro da **un'entità YAML Modbus non più attiva**, la migrazione può liberarlo **automaticamente dopo che Home Assistant ha completato l'avvio**. Il nuovo driver Legacy recupera così l'ID storico, senza rimuovere o ricreare la configurazione Ariabox e senza toccare le statistiche nel Recorder.
 

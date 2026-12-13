@@ -57,18 +57,26 @@ def legacy_old_ids(domain, device_slug, key):
     )
 
 
-def can_reclaim_orphan_modbus(entry, state, home_assistant_running):
-    """Allow only an unowned, inactive YAML Modbus registry entry to be removed.
+def can_reclaim_orphan_modbus(
+    entry, state, home_assistant_running, active_platform=False
+):
+    """Allow replacing only an abandoned Modbus YAML entity registry entry.
 
-    This is purposefully conservative: a disconnected entity, a disabled entity
-    or a config-entry-owned entity must never be treated as abandoned YAML.
-    The caller must also verify the exact target ID and the new entity's ID.
+    Home Assistant restores orphaned entries as unavailable with the
+    'restored: true' attribute, so checking state is None alone is not enough.
+    Never reclaim a live platform entity, or an unrelated registry record.
     """
-    return bool(
-        home_assistant_running
-        and entry is not None
-        and entry.platform == "modbus"
-        and entry.config_entry_id is None
-        and entry.disabled_by is None
-        and state is None
+    if (
+        not home_assistant_running
+        or active_platform
+        or entry is None
+        or entry.platform != "modbus"
+        or entry.config_entry_id is not None
+        or entry.disabled_by is not None
+    ):
+        return False
+
+    return state is None or (
+        state.state == "unavailable"
+        and state.attributes.get("restored") is True
     )
