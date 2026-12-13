@@ -4,7 +4,7 @@ Storico cumulativo delle release pubblicate, dalla più recente. Le funzionalit�
 
 ## In preparazione — NON pubblicato
 
-- Driver Ariabox **attuale / non Legacy**: corretta la scala dei registri holding \`32012\` e \`32013\` da \`1\` a \`0.1\`, mantenendo l'unità visualizzata in **bar**. Segnalazione da collaudare: valore precedente 10 volte superiore al reale.
+- Driver Ariabox **attuale / non Legacy**: corretta la scala dei registri holding `32012` e `32013` da `1` a `0.1`, mantenendo l'unità visualizzata in **bar**. Segnalazione da collaudare: valore precedente 10 volte superiore al reale.
 - Driver Legacy, pressione aria in Pa, non modificato. Card e statistiche non vengono riscritte.
 - Aggiunto test di regressione per unità, registri e fattore di scala.
 - La modifica non è inclusa nella release 0.5.10 e non è stata ancora verificata sul dispositivo reale.

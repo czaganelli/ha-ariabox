@@ -87,9 +87,9 @@ si aggiorni. Nessuna modifica alle statistiche o agli ID delle entità.
 
 ## Correzione pressione driver attuale (preparata, non ancora rilasciata)
 
-Per i sensori \`Alta pressione sistema\` (registro holding \`32012\`) e \`Bassa pressione sistema\` (registro holding \`32013\`) è predisposto un fattore di scala \`0.1\` al posto di \`1\`. Il valore restituito dal registro viene quindi visualizzato in bar come \`raw * 0.1\` (esempio: \`250\` → \`25.0 bar\`), per correggere la lettura riferita come dieci volte maggiore del valore reale.
+Per i sensori `Alta pressione sistema` (registro holding `32012`) e `Bassa pressione sistema` (registro holding `32013`) è predisposto un fattore di scala `0.1` al posto di `1`. Il valore restituito dal registro viene quindi visualizzato in bar come `raw * 0.1` (esempio: `250` → `25.0 bar`), per correggere la lettura riferita come dieci volte maggiore del valore reale.
 
-**Stato:** modifica presente su \`main\` per la prossima release; NON inclusa nel tag \`0.5.10\`. L'interpretazione fisica dei registri è da confermare in collaudo con valori rilevati dal dispositivo; la segnalazione non dimostra che l'unità originaria sia hPa. Il driver Legacy (pressione dell'aria in Pa) non viene modificato. La Card non applica ulteriori moltiplicazioni ai valori.
+**Stato:** modifica presente su `main` per la prossima release; NON inclusa nel tag `0.5.10`. L'interpretazione fisica dei registri è da confermare in collaudo con valori rilevati dal dispositivo; la segnalazione non dimostra che l'unità originaria sia hPa. Il driver Legacy (pressione dell'aria in Pa) non viene modificato. La Card non applica ulteriori moltiplicazioni ai valori.
 
 ## Installazione
 Aggiungere https://github.com/czaganelli/ha-ariabox come repository personalizzato di tipo Integrazione nel gestore delle integrazioni personalizzate (HACS/Marketplace, secondo la versione installata). Installare, riavviare Home Assistant e aggiungere Ariabox Modbus da Impostazioni > Dispositivi e servizi.
