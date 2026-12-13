@@ -13,7 +13,7 @@ def number_box(minimum, maximum):
 
 def normalize(data):
     data = dict(data)
-    for key in ("port", "slave", "interval", "timeout", "retries", "fan_count", "fan_slave_1", "fan_slave_2", "fan_slave_3", "pressure_slave", "meter_slave"):
+    for key in ("port", "slave", "interval", "timeout", "retries", "fan_count", "fan_slave_1", "fan_slave_2", "fan_slave_3", "pressure_slave", "meter_slave", "rs485_gap_ms"):
         if key in data:
             data[key] = int(data[key])
     return data
@@ -41,6 +41,7 @@ def schema(data):
     if legacy:
         fields.pop(next(k for k in fields if k.schema=="second_compressor_mode"))
         fields[vol.Required("legacy_names",default=data.get("legacy_names",True))]=bool
+        fields[vol.Required("rs485_gap_ms",default=data.get("rs485_gap_ms",150))]=number_box(0,1000)
         fields[vol.Required("pressure_slave",default=data.get("pressure_slave",4))]=number_box(1,247)
         fields[vol.Required("meter_slave",default=data.get("meter_slave",5))]=number_box(1,247)
     for key in list(fields):

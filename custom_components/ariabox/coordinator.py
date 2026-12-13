@@ -7,12 +7,15 @@ from homeassistant.helpers.update_coordinator import DataUpdateCoordinator, Upda
 from .const import SENSORS
 from .write_confirmation import ConfirmationFailed, confirm_register
 from .fan_read_retry import read_fan_speed_once_more
+from .rs485_pacing import LegacyRequestPacer
 
 class Gateway:
     def __init__(self,data):
         self.client=AsyncModbusTcpClient(data["host"],port=data["port"],timeout=data.get("timeout",3),retries=data.get("retries",0))
         self.lock=asyncio.Lock()
         self.users=0
+        # Shared between integrations using this exact TCP endpoint.
+        self.legacy_pacer=LegacyRequestPacer()
 
 class AriaboxCoordinator(DataUpdateCoordinator):
     def __init__(self,hass,entry):
@@ -25,6 +28,8 @@ class AriaboxCoordinator(DataUpdateCoordinator):
         self.gateway.users+=1
         self.client=self.gateway.client
         self.legacy=entry.data.get("model","current")=="legacy"
+        self.rs485_gap_ms=int(entry.data.get("rs485_gap_ms",150)) if self.legacy else 0
+        self.read_failures={}
         self.pressure=entry.data.get("pressure_slave",4)
         self.meter=entry.data.get("meter_slave",5)
         self.energy_cache={}
@@ -46,12 +51,44 @@ class AriaboxCoordinator(DataUpdateCoordinator):
         if not self.client.connected and not await self.client.connect():
             raise UpdateFailed("Connessione Modbus non disponibile")
 
+    async def _request(self, method, *args, **kwargs):
+        """Apply inter-request pacing only to Legacy operations.
+
+        Call under the gateway's shared lock. Requests complete (or time out)
+        before the cooldown starts; do not pipeline RS485 TCP transactions.
+        """
+        if self.legacy:
+            return await self.gateway.legacy_pacer.run(
+                lambda: method(*args, **kwargs), self.rs485_gap_ms
+            )
+        return await method(*args, **kwargs)
+
+    def _record_read_failure(self, slave, address, operation, exc):
+        """Log failure diagnostics per RTU slave without flooding HA logs."""
+        number=self.read_failures.get(slave,0)+1
+        self.read_failures[slave]=number
+        message=(
+            "Ariabox %s RS485 slave=%s op=%s addr=%s failures=%s: %s"
+        )
+        args=(self.name,slave,operation,address,number,exc)
+        if number in (1,5,10,25,50) or number % 100 == 0:
+            self.logger.warning(message,*args)
+        else:
+            self.logger.debug(message,*args)
+
     async def read(self,address,count,is_input,slave=None):
+        target=self.slave if slave is None else slave
+        operation="input" if is_input else "holding"
         fn=self.client.read_input_registers if is_input else self.client.read_holding_registers
-        response=await fn(address,count=count,device_id=self.slave if slave is None else slave)
-        if response.isError():
-            raise UpdateFailed(f"Errore registro {address}: {response}")
-        return response.registers
+        try:
+            response=await self._request(fn,address,count=count,device_id=target)
+            if response.isError():
+                raise UpdateFailed(f"Errore registro {address}: {response}")
+            return response.registers
+        except Exception as exc:
+            if self.legacy:
+                self._record_read_failure(target,address,operation,exc)
+            raise
 
     async def _async_update_data(self):
         async with self.lock:
@@ -72,7 +109,7 @@ class AriaboxCoordinator(DataUpdateCoordinator):
             if self.legacy:
                 try:
                     result["pressure"]=(await self.read(1,1,True,self.pressure))[0]
-                    r=await self.client.read_coils(0,count=1,device_id=self.pressure)
+                    r=await self._request(self.client.read_coils,0,count=1,device_id=self.pressure)
                     if not r.isError():result["pressure_reset"]=int(r.bits[0])
                 except Exception as exc:self.logger.debug("Pressione: %s",exc)
                 for key,address in [("power",50536),("energy",50780)]:
@@ -130,8 +167,8 @@ class AriaboxCoordinator(DataUpdateCoordinator):
             await self.connect()
             # Preserve the existing Modbus function code (FC16) used by
             # installed Ariabox systems; do not silently change the protocol.
-            response = await self.client.write_registers(
-                address, [desired], device_id=self.slave
+            response = await self._request(
+                self.client.write_registers, address, [desired], device_id=self.slave
             )
             if response.isError():
                 raise RuntimeError(f"Scrittura fallita: {response}")
@@ -174,13 +211,13 @@ class AriaboxCoordinator(DataUpdateCoordinator):
     async def reset_pressure(self,value):
         async with self.lock:
             await self.connect()
-            response=await self.client.write_coil(0,bool(value),device_id=self.pressure)
+            response=await self._request(self.client.write_coil,0,bool(value),device_id=self.pressure)
             if response.isError():raise RuntimeError("Reset pressione fallito")
         await self.async_request_refresh()
 
     async def reset_fan(self,index,value):
         async with self.lock:
             await self.connect()
-            response=await self.client.write_register(0,int(value),device_id=self.fans[index-1])
+            response=await self._request(self.client.write_register,0,int(value),device_id=self.fans[index-1])
             if response.isError():raise RuntimeError(f"Reset ventola fallito: {response}")
         await self.async_request_refresh()

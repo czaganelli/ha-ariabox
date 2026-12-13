@@ -167,6 +167,31 @@ le altre integrazioni e Ariabox ancora gestite tramite YAML.
 Home Assistant continua a rispettare le eventuali personalizzazioni
 esplicite del nome configurate tramite l'interfaccia utente.
 
+## Pausa inter-request RS485 per Legacy — in preparazione
+
+Ogni Ariabox ha un convertitore Ethernet/RS485 dedicato. Il driver Legacy
+interroga in sequenza gli slave 1–6 dietro il singolo convertitore. In caso
+di risposte tardive o timeout, una raffica di richieste senza intervallo
+può aggravare gli errori di comunicazione.
+
+La prossima versione introduce il parametro **Pausa RS485 tra richieste (ms)**,
+visibile nella procedura *Riconfigura* della sola Ariabox Legacy. Il valore
+predefinito è **150 ms**; è possibile selezionare **0 ms** per tornare al
+comportamento originale oppure fino a **1000 ms** per il collaudo.
+La pausa parte dalla fine della richiesta precedente (anche se terminata con
+timeout), non dall'inizio, e funziona anche per le scritture e le successive
+letture di conferma. Non vengono inviati comandi di scrittura aggiuntivi.
+
+La diagnostica registra per ogni slave il numero di errori di lettura,
+indicando indirizzo e tipo di registro. I warning compaiono solo al
+primo errore, poi ai conteggi 5, 10, 25, 50 e ai multipli di 100 per
+non sovraccaricare il registro eventi. Gli altri sono nel log debug.
+
+**Nota:** un intervallo di 150 ms non garantisce di eliminare risposte
+tardive, timeout fisici o eventuali altre connessioni TCP allo stesso
+convertitore. Non modifica il driver non Legacy e non risolve il diverso
+ordine dei friendly name nella dashboard.
+
 ## Installazione
 Aggiungere https://github.com/czaganelli/ha-ariabox come repository personalizzato di tipo Integrazione nel gestore delle integrazioni personalizzate (HACS/Marketplace, secondo la versione installata). Installare, riavviare Home Assistant e aggiungere Ariabox Modbus da Impostazioni > Dispositivi e servizi.
 
