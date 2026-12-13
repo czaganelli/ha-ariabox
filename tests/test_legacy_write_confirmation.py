@@ -115,10 +115,13 @@ class LegacyWriteConfirmationTests(unittest.IsolatedAsyncioTestCase):
         start = source.index("    async def write(self,address,value):")
         end = source.index("    async def reset_pressure", start)
         write_body = source[start:end]
-        self.assertEqual(write_body.count("self.client.write_registers("), 1)
+        # Legacy writes now pass through the RS485 pacing wrapper. It
+        # invokes the write once, before the bounded readback loop.
+        self.assertEqual(write_body.count("self.client.write_registers,"), 1)
+        self.assertIn("await self._request(", write_body)
         self.assertIn("async with self.lock:", write_body)
         self.assertIn("await confirm_register(readback, desired)", write_body)
-        self.assertNotIn("self.client.write_register(", write_body)
+        self.assertNotIn("self.client.write_register,", write_body)
 
 
 if __name__ == "__main__":
