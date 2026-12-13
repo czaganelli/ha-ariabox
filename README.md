@@ -102,21 +102,21 @@ Per i sensori `Alta pressione sistema` (registro holding `32012`) e `Bassa press
 ## Nomi visualizzati Legacy come il vecchio YAML — in preparazione
 
 Nella migrazione da Modbus YAML al driver Legacy, i nomi mostrati nelle card
-di Home Assistant possono apparire come \`Ariabox 09 Temperatura\` invece del
-precedente \`Temperatura Ariabox 09\`. È predisposta su \`main\`, **non ancora
+di Home Assistant possono apparire come `Ariabox 09 Temperatura` invece del
+precedente `Temperatura Ariabox 09`. È predisposta su `main`, **non ancora
 rilasciata**, una correzione che ripristina lo stesso ordine dei nomi
 visibili del vecchio YAML, ad esempio:
 
-- \`Consumo istantaneo Ariabox 09\`
-- \`Consumo Ariabox 09\`
-- \`Temperatura Ariabox 09\`
-- \`Pressione Ariabox 09\`
-- \`Ventola 1 Ariabox 09\`
-- \`Consumo Ventola 1 Ariabox 09\`
+- `Consumo istantaneo Ariabox 09`
+- `Consumo Ariabox 09`
+- `Temperatura Ariabox 09`
+- `Pressione Ariabox 09`
+- `Ventola 1 Ariabox 09`
+- `Consumo Ventola 1 Ariabox 09`
 
-Si applica ai soli sensori e switch **Legacy**, con \`legacy_names\` attivo.
-La nomenclatura rimane distinta dagli \`entity_id\`, che **non cambiano**;
-ugualmente invariati gli \`unique_id\`, i valori, il database Recorder,
+Si applica ai soli sensori e switch **Legacy**, con `legacy_names` attivo.
+La nomenclatura rimane distinta dagli `entity_id`, che **non cambiano**;
+ugualmente invariati gli `unique_id`, i valori, il database Recorder,
 le altre integrazioni e Ariabox ancora gestite tramite YAML.
 Home Assistant continua a rispettare le eventuali personalizzazioni
 esplicite del nome configurate tramite l'interfaccia utente.
