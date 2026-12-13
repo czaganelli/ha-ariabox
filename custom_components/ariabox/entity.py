@@ -19,6 +19,9 @@ class AriaboxEntity(CoordinatorEntity):
         )
 
         self._legacy_suggested_object_id = None
+        if coordinator.legacy and key == "climate":
+            # Preserve the original climate.ariabox_XX naming policy.
+            self._attr_suggested_object_id = slugify(entry.title)
         if coordinator.legacy and entry.data.get("legacy_names", True):
             target = legacy_target_id("sensor", slugify(entry.title), key)
             if target:
