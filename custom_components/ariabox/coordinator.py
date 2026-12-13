@@ -28,7 +28,7 @@ class AriaboxCoordinator(DataUpdateCoordinator):
         self.energy_cache={}
         self.energy_time=0
         self.slave=entry.data["slave"]
-        self.second=entry.data.get("second_compressor",False)
+        self.second=not self.legacy and entry.data.get("second_compressor",False)
         self.lock=self.gateway.lock
         self.fans=[entry.data.get(f"fan_slave_{i}",10+i) for i in range(1,entry.data.get("fan_count",0)+1)]
         self.alarm_cache={}

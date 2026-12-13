@@ -1,6 +1,6 @@
 # Ariabox Modbus
 
-Integrazione personalizzata per Home Assistant per monitorare e controllare le unità Ariabox tramite Modbus TCP. Release documentata: **0.5.5**, PyModbus 3.13.1.
+Integrazione personalizzata per Home Assistant per monitorare e controllare le unità Ariabox tramite Modbus TCP. Release documentata: **0.5.6**, PyModbus 3.13.1.
 
 ## Funzionalità
 - Driver attuale e Legacy selezionabili nella configurazione grafica.
@@ -11,8 +11,32 @@ Integrazione personalizzata per Home Assistant per monitorare e controllare le u
 - Driver Legacy: temperatura, pressione aria, reset pressione, potenza ed energia, due o tre ventole. Registro ore escluso.
 - Connessione TCP e lock condivisi fra macchine con stesso host e porta; controllo collisioni slave.
 - Test di lettura durante configurazione, senza scritture; riconfigurazione della stessa config entry.
-- Suggerimento degli entity ID YAML originali per Legacy, senza rinomina automatica delle entità esistenti.
+- **Legacy 0.5.6:** entity ID corretti nel formato `sensor.pressione_ariabox_09` (non `sensor.ariabox_09_pressione`) per tutte le entità sensor/switch; correzione automatica degli ID sbagliati generati dal driver, preservando gli ID personalizzati.
+- Driver Legacy: nessun sensore relativo al secondo compressore, anche se presente in configurazioni storiche.
 - **0.5.5:** Gateway Modbus TCP generici da `configuration.yaml`, con sensori numerici, sensori binari e switch, letture a intervalli configurabili e TCP/lock condivisi quando coincidono host e porta.
+
+## Correzione nomi Legacy — versione 0.5.6
+
+Per una macchina denominata **Ariabox 09** i sensori e gli switch vengono creati con gli ID tradizionali:
+
+```text
+climate.ariabox_09                 (invariata)
+sensor.pressione_ariabox_09
+sensor.temperatura_ariabox_09
+sensor.consumo_istantaneo_ariabox_09
+sensor.consumo_ariabox_09
+sensor.ventola_1_ariabox_09
+sensor.consumo_ventola_1_ariabox_09
+sensor.allarme_1_ventola_1_ariabox_09
+sensor.allarme_2_ventola_1_ariabox_09
+sensor.potenza_totale_ventole_ariabox_09
+switch.reset_pressione_ariabox_09
+switch.reset_ventola_1_ariabox_09
+```
+
+Le entità delle ventole 2 e 3, se configurate, seguono lo stesso schema. All'avvio, gli ID errati che corrispondono esattamente agli schemi generati dalle versioni precedenti vengono rinominati automaticamente nel registro Home Assistant **senza modificare gli unique ID**. Gli ID personalizzati e la climate non vengono rinominati. Se il nome corretto è già occupato da una vecchia entità YAML o da un'altra integrazione, la rinomina viene saltata e registrata nei log per evitare sovrascritture.
+
+**Prima dell'aggiornamento:** effettuare un backup; dopo il riavvio controllare automazioni, dashboard, template e script che utilizzano gli ID precedenti. Eventuali riferimenti YAML devono essere aggiornati. Per il modello Legacy i sensori del secondo compressore non vengono creati; eventuali vecchie entità secondarie appartenenti alla config entry vengono rimosse dal registro.
 
 ## Installazione
 Aggiungere https://github.com/czaganelli/ha-ariabox come repository personalizzato di tipo Integrazione nel gestore delle integrazioni personalizzate (HACS/Marketplace, secondo la versione installata). Installare, riavviare Home Assistant e aggiungere Ariabox Modbus da Impostazioni > Dispositivi e servizi.
@@ -89,18 +113,18 @@ Le entità aggiuntive hanno ID univoci basati su host, porta, categoria e `id`; 
 
 Per i tipi di registro, la lettura `float32`, l'ordine dei registri, gli intervalli e le precauzioni di scrittura consultare il [manuale Modbus generico](docs/extra_modbus.md).
 
-## Logo automatico per tema (in preparazione)
+## Logo automatico per tema
 
 Su Home Assistant **2026.3 o successivo** i file locali `brand/icon.png`, `brand/logo.png`, `brand/dark_icon.png` e `brand/dark_logo.png` vengono selezionati automaticamente dal frontend secondo il tema. Le versioni normali sono **nere su sfondo trasparente** per il tema chiaro; le versioni `dark_` sono **bianche su sfondo trasparente** per il tema scuro. Il logo originale è conservato come `brand/source-logo.png` e si rigenera con `python scripts/build_brand.py` (Pillow). Non serve impostare automazioni né selezionare un tema nella configurazione Modbus.
 
-**Distribuzione:** preparazione su `main`; il pacchetto della release **0.5.5** non viene modificato retroattivamente. La nuova grafica sarà inclusa nel prossimo tag.
+**Distribuzione:** i nuovi PNG chiaro/scuro sono inclusi nella release **0.5.6**; il tag 0.5.5 non è stato modificato.
 
 ## Ecosistema
 - [Ariabox Card](https://github.com/czaganelli/ha-ariabox-card): controllo e diagnostica Lovelace.
 - [Smart Scheduler](https://github.com/czaganelli/ha-ariabox-smart-scheduler): gestione coordinata per reparto.
 
 ## Limiti e collaudo
-Le funzionalità pubblicate sono state provate dall'utente su più impianti Home Assistant reali. Verificare registri, reset e compatibilità dashboard prima dell'uso operativo. Le periferiche YAML generiche della 0.5.5 attendono il collaudo sui diversi impianti. Il logo automatico chiaro/scuro è predisposto su main per la prossima release; il tag 0.5.5 rimane invariato. Non sostituisce le protezioni hardware.
+Le funzionalità pubblicate sono state provate dall'utente su più impianti Home Assistant reali. Verificare registri, reset e compatibilità dashboard prima dell'uso operativo. Le periferiche YAML generiche della 0.5.5 attendono il collaudo sui diversi impianti. Il logo automatico chiaro/scuro è incluso nella 0.5.6. Non sostituisce le protezioni hardware.
 
 [Storico delle modifiche](CHANGELOG.md).
 

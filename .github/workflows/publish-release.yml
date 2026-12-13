@@ -35,6 +35,7 @@ jobs:
             node --check ariabox-card.js
           else
             python -m compileall -q custom_components
+            python -m unittest discover -s tests -p "test_legacy*.py" -q
             python -c 'import json,glob,sys; p=glob.glob("custom_components/*/manifest.json"); assert len(p)==1 and json.load(open(p[0]))["version"]==sys.argv[1]' "$version"
           fi
           gh release create "$version" --target "$GITHUB_SHA" --title "Ariabox $version" --notes-file /tmp/ariabox-release-notes.md

@@ -4,6 +4,7 @@ from .extra_modbus import ExtraModbusCoordinator
 from .const import DOMAIN, SECOND_SENSORS
 from homeassistant.helpers import entity_registry as er, device_registry as dr
 from .coordinator import AriaboxCoordinator
+from .legacy_migration import migrate_legacy_entities
 
 async def async_setup(hass, config):
     """Import additional Modbus gateways from configuration.yaml."""
@@ -38,11 +39,13 @@ async def async_setup_entry(hass,entry):
         raise
     hass.data.setdefault(DOMAIN,{})[entry.entry_id]=coordinator
     registry=er.async_get(hass)
-    if not entry.data.get("second_compressor",False):
+    if coordinator.legacy or not entry.data.get("second_compressor",False):
         for sensor in SECOND_SENSORS:
             entity_id=registry.async_get_entity_id("sensor",DOMAIN,f"{entry.entry_id}_{sensor[1]}")
             if entity_id:
                 registry.async_remove(entity_id)
+    if coordinator.legacy:
+        migrate_legacy_entities(hass, entry)
     devices=dr.async_get(hass)
     device=next((device for device in dr.async_entries_for_config_entry(devices,entry.entry_id)
                  if (DOMAIN,entry.entry_id) in device.identifiers),None)

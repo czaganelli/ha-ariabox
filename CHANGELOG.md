@@ -2,6 +2,17 @@
 
 Storico cumulativo delle release pubblicate, dalla più recente. Le funzionalità pianificate non sono considerate pubblicate. Aggiornare questo stesso file a ogni release.
 
+## 0.5.6 — 2026-12-13
+
+- **Correzione Legacy:** ID di sensor e switch nel formato storico `tipo_ariabox_XX` (esempio `sensor.pressione_ariabox_09`), evitando il prefisso `ariabox_09_` introdotto dalla generazione automatica dei nomi Home Assistant.
+- Migrazione automatica nel registro per gli ID errati riconoscibili generati dalle versioni precedenti; `unique_id` invariati, climate invariata, ID personalizzati rispettati, collisioni con vecchi sensori YAML segnalate senza sovrascritture.
+- Disattivati nel Legacy i sensori del secondo compressore indipendentemente da configurazioni obsolete; pulizia delle eventuali entità secondarie registrate.
+- Inclusi asset di logo automatico per tema chiaro/scuro (nero/bianco, trasparenti) già preparati su main; test di visualizzazione Home Assistant da completare.
+- Driver attuale e moduli Modbus generici 0.5.5 non modificati.
+- Verifiche automatiche: Python compileall e test unitari dei nomi Legacy; collaudo operativo sui diversi impianti da eseguire.
+
+[Release](https://github.com/czaganelli/ha-ariabox/releases/tag/0.5.6)
+
 ## 0.5.5 — 2026-12-12
 
 - Nuova configurazione opzionale `ariabox: extra_modbus:` in YAML per gateway Modbus TCP anche senza unità Ariabox.
