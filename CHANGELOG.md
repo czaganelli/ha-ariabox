@@ -2,6 +2,17 @@
 
 Storico cumulativo delle release pubblicate, dalla più recente. Le funzionalità pianificate non sono considerate pubblicate. Aggiornare questo stesso file a ogni release.
 
+## 0.5.10 — 2026-12-13
+
+- **Correzione scritture Modbus Legacy:** dopo il comando ON/OFF o di setpoint/modalità, lettura di conferma con attesa progressiva fino a circa 3,5 secondi. Evita il falso errore `Registro 0: valore richiesto 1, letto 0` quando la macchina aggiorna il registro con ritardo.
+- **Nessuna ripetizione automatica del comando di scrittura.** Un solo comando Modbus; solo le letture vengono ripetute con lock TCP condiviso.
+- Se il valore resta differente dopo il tempo massimo, errore esplicito con ultimo valore osservato. Timeout delle sole letture segnalati separatamente; non si assume che il comando sia andato a buon fine.
+- Codice funzione di scrittura invariato (FC16). Driver attuale, migrazione Legacy 0.5.9, ID entità, climate e statistiche invariati.
+- Aggiunti test di conferma immediata, lenta, assente, errore transitorio, spegnimento e sicurezza del percorso di scrittura.
+- **Collaudo operativo ancora necessario:** verificare accensione e spegnimento reali sul gateway Ariabox.
+
+[Release](https://github.com/czaganelli/ha-ariabox/releases/tag/0.5.10)
+
 ## 0.5.9 — 2026-12-13
 
 - **Fix migrazione Legacy all'avvio:** rimosso il primo controllo che mostrava erroneamente messaggi `Cannot migrate ... reclaim_after_start=False`.

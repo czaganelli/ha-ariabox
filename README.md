@@ -1,6 +1,6 @@
 # Ariabox Modbus
 
-Integrazione personalizzata per Home Assistant per monitorare e controllare le unità Ariabox tramite Modbus TCP. Release documentata: **0.5.9**, PyModbus 3.13.1.
+Integrazione personalizzata per Home Assistant per monitorare e controllare le unità Ariabox tramite Modbus TCP. Release documentata: **0.5.10**, PyModbus 3.13.1.
 
 ## Funzionalità
 - Driver attuale e Legacy selezionabili nella configurazione grafica.
@@ -62,6 +62,28 @@ switch.reset_ventola_1_ariabox_09
 Le entità delle ventole 2 e 3, se configurate, seguono lo stesso schema. All'avvio, gli ID errati che corrispondono esattamente agli schemi generati dalle versioni precedenti vengono rinominati automaticamente nel registro Home Assistant **senza modificare gli unique ID**. Gli ID personalizzati e la climate non vengono rinominati. Se il nome è occupato, la 0.5.7 recupera automaticamente soltanto le vecchie voci Modbus YAML sicuramente non più attive; tutti gli altri conflitti vengono registrati senza cancellazioni.
 
 **Prima dell'aggiornamento:** effettuare un backup; dopo il riavvio controllare automazioni, dashboard, template e script che utilizzano gli ID precedenti. Eventuali riferimenti YAML devono essere aggiornati. Per il modello Legacy i sensori del secondo compressore non vengono creati; eventuali vecchie entità secondarie appartenenti alla config entry vengono rimosse dal registro.
+
+## Conferma comandi Modbus Legacy — 0.5.10
+
+La versione 0.5.10 corregge i falsi errori di conferma che possono comparire
+con l'accensione e lo spegnimento del modello Legacy (esempio:
+`Registro 0: valore richiesto 1, letto 0`).
+
+Dopo **una sola scrittura Modbus**, il driver legge più volte il registro
+per un massimo di circa **3,5 secondi**, finché il valore non corrisponde
+a quello richiesto. Se il controller applica il comando con ritardo,
+la richiesta termina correttamente senza ripetere la scrittura.
+
+Se il registro non conferma il valore entro il limite, il driver continua
+a segnalare l'errore e riporta l'ultimo valore letto. Se nessuna lettura
+riesce, indica il problema di comunicazione. L'ACK Modbus della scrittura
+**non viene considerato da solo prova dell'accensione**.
+
+La modifica riguarda soltanto le scritture **Legacy**: il driver Ariabox
+attuale mantiene i tempi e il comportamento precedenti. Il codice di
+funzione Modbus di scrittura resta invariato. Si raccomanda di verificare
+che l'unità si accenda e si spenga davvero e che lo stato climate
+si aggiorni. Nessuna modifica alle statistiche o agli ID delle entità.
 
 ## Installazione
 Aggiungere https://github.com/czaganelli/ha-ariabox come repository personalizzato di tipo Integrazione nel gestore delle integrazioni personalizzate (HACS/Marketplace, secondo la versione installata). Installare, riavviare Home Assistant e aggiungere Ariabox Modbus da Impostazioni > Dispositivi e servizi.

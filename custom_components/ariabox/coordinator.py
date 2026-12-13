@@ -5,6 +5,7 @@ from datetime import timedelta
 from pymodbus.client import AsyncModbusTcpClient
 from homeassistant.helpers.update_coordinator import DataUpdateCoordinator, UpdateFailed
 from .const import SENSORS
+from .write_confirmation import ConfirmationFailed, confirm_register
 
 class Gateway:
     def __init__(self,data):
@@ -105,17 +106,56 @@ class AriaboxCoordinator(DataUpdateCoordinator):
             return result
 
     async def write(self,address,value):
+        """Write once. Allow Legacy holding registers time to settle on readback.
+
+        The shared gateway lock includes the confirmation reads so polling from
+        another Ariabox using the same TCP gateway cannot interleave.
+        """
+        desired = int(value)
         async with self.lock:
             await self.connect()
-            response=await self.client.write_registers(address,[int(value)],device_id=self.slave)
+            # Preserve the existing Modbus function code (FC16) used by
+            # installed Ariabox systems; do not silently change the protocol.
+            response = await self.client.write_registers(
+                address, [desired], device_id=self.slave
+            )
             if response.isError():
                 raise RuntimeError(f"Scrittura fallita: {response}")
-            confirmed=(await self.read(address,1,False))[0]
-            updated=dict(self.data or {})
-            updated[address]=confirmed
+
+            if self.legacy:
+                async def readback():
+                    return (await self.read(address, 1, False))[0]
+
+                try:
+                    confirmed = await confirm_register(readback, desired)
+                except ConfirmationFailed as exc:
+                    # Expose an actual read value if available. A write ACK
+                    # alone does not prove that the controller applied it.
+                    if exc.last_value is not None:
+                        updated = dict(self.data or {})
+                        updated[address] = exc.last_value
+                        self.async_set_updated_data(updated)
+                        raise RuntimeError(
+                            f"Registro {address}: comando {desired} inviato ma "
+                            f"non confermato dopo {exc.elapsed:.2f} s; "
+                            f"ultimo valore letto {exc.last_value}"
+                        ) from exc
+                    raise RuntimeError(
+                        f"Registro {address}: comando {desired} inviato ma "
+                        f"nessuna lettura di conferma riuscita dopo "
+                        f"{exc.elapsed:.2f} s; "
+                        f"ultimo errore: {exc.last_error}"
+                    ) from exc
+            else:
+                confirmed = (await self.read(address, 1, False))[0]
+
+            updated = dict(self.data or {})
+            updated[address] = confirmed
             self.async_set_updated_data(updated)
-            if confirmed != int(value):
-                raise RuntimeError(f"Registro {address}: valore richiesto {value}, letto {confirmed}")
+            if confirmed != desired:
+                raise RuntimeError(
+                    f"Registro {address}: valore richiesto {desired}, letto {confirmed}"
+                )
 
     async def reset_pressure(self,value):
         async with self.lock:
