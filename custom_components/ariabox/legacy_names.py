@@ -78,5 +78,5 @@ def can_reclaim_orphan_modbus(
 
     return state is None or (
         state.state == "unavailable"
-        and state.attributes.get("restored") is True
+        and getattr(state, "attributes", {}).get("restored") is True
     )
