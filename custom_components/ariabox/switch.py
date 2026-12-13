@@ -20,7 +20,7 @@ class FanReset(AriaboxEntity,SwitchEntity):
         super().__init__(c,entry,f"fan_{i}_reset")
         self.index=i
         self._attr_name=(
-            legacy_entity_name( f"fan_{i}_reset")
+            legacy_entity_name(f"fan_{i}_reset")
             if c.legacy and entry.data.get("legacy_names", True)
             else f"Reset ventola {i}"
         )
