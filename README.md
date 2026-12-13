@@ -99,6 +99,28 @@ Per i sensori `Alta pressione sistema` (registro holding `32012`) e `Bassa press
 
 **Stato:** modifica inclusa nella release **0.5.11**. L'interpretazione fisica dei registri è da confermare in collaudo con valori rilevati dal dispositivo; la segnalazione non dimostra che l'unità originaria sia hPa. Il driver Legacy (pressione dell'aria in Pa) non viene modificato. La Card non applica ulteriori moltiplicazioni ai valori.
 
+## Nomi visualizzati Legacy come il vecchio YAML — in preparazione
+
+Nella migrazione da Modbus YAML al driver Legacy, i nomi mostrati nelle card
+di Home Assistant possono apparire come \`Ariabox 09 Temperatura\` invece del
+precedente \`Temperatura Ariabox 09\`. È predisposta su \`main\`, **non ancora
+rilasciata**, una correzione che ripristina lo stesso ordine dei nomi
+visibili del vecchio YAML, ad esempio:
+
+- \`Consumo istantaneo Ariabox 09\`
+- \`Consumo Ariabox 09\`
+- \`Temperatura Ariabox 09\`
+- \`Pressione Ariabox 09\`
+- \`Ventola 1 Ariabox 09\`
+- \`Consumo Ventola 1 Ariabox 09\`
+
+Si applica ai soli sensori e switch **Legacy**, con \`legacy_names\` attivo.
+La nomenclatura rimane distinta dagli \`entity_id\`, che **non cambiano**;
+ugualmente invariati gli \`unique_id\`, i valori, il database Recorder,
+le altre integrazioni e Ariabox ancora gestite tramite YAML.
+Home Assistant continua a rispettare le eventuali personalizzazioni
+esplicite del nome configurate tramite l'interfaccia utente.
+
 ## Installazione
 Aggiungere https://github.com/czaganelli/ha-ariabox come repository personalizzato di tipo Integrazione nel gestore delle integrazioni personalizzate (HACS/Marketplace, secondo la versione installata). Installare, riavviare Home Assistant e aggiungere Ariabox Modbus da Impostazioni > Dispositivi e servizi.
 

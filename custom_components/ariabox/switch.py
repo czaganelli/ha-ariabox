@@ -1,5 +1,6 @@
 from homeassistant.components.switch import SwitchEntity
 from .entity import AriaboxEntity
+from .legacy_names import legacy_display_name
 from .const import DOMAIN
 from .extra_modbus import ExtraSwitch, iter_definitions
 
@@ -18,7 +19,11 @@ class FanReset(AriaboxEntity,SwitchEntity):
     def __init__(self,c,entry,i):
         super().__init__(c,entry,f"fan_{i}_reset")
         self.index=i
-        self._attr_name=f"Reset ventola {i}"
+        self._attr_name=(
+            legacy_display_name(entry.title, f"fan_{i}_reset")
+            if c.legacy and entry.data.get("legacy_names", True)
+            else f"Reset ventola {i}"
+        )
     @property
     def available(self):return super().available and (self.index,0) in self.coordinator.data
     @property
@@ -30,6 +35,12 @@ class FanReset(AriaboxEntity,SwitchEntity):
 
 class PressureReset(AriaboxEntity,SwitchEntity):
     _attr_name="Reset pressione"
+
+    def __init__(self,c,entry,key):
+        super().__init__(c,entry,key)
+        if c.legacy and entry.data.get("legacy_names", True):
+            self._attr_name=legacy_display_name(entry.title,key)
+
     @property
     def available(self):return super().available and "pressure_reset" in self.coordinator.data
     @property

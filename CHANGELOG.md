@@ -2,6 +2,14 @@
 
 Storico cumulativo delle release pubblicate, dalla più recente. Le funzionalità pianificate non sono considerate pubblicate. Aggiornare questo stesso file a ogni release.
 
+## In preparazione — NON pubblicato
+
+- **Nomi visualizzati dei sensori/switch Legacy:** stesso formato del vecchio YAML (\`Consumo istantaneo Ariabox 09\`, \`Temperatura Ariabox 09\`, \`Ventola 1 Ariabox 09\`, \`Consumo Ventola 1 Ariabox 09\`), evitando il prefisso \`Ariabox 09\` generato prima del tipo di misura.
+- Solo \`friendly_name\` predefinito; nessun cambio agli \`entity_id\`, \`unique_id\`, valori/scale, statistiche o climate.
+- Driver non Legacy, altre Ariabox e sensori Modbus YAML rimangono invariati. Le personalizzazioni esplicite dei nomi in Home Assistant restano prioritarie.
+- Aggiunti test di regressione per l'ordine dei nomi di sensori, ventole, allarmi e reset, e per gli entity ID originari.
+- Collaudo dei nomi visualizzati richiesto al prossimo aggiornamento.
+
 ## 0.5.11 — 2026-12-13
 
 - **Legacy:** aumentata da 3,5 a 10 secondi la finestra cumulativa di attesa per le letture di conferma dopo una singola scrittura Modbus (es. cambio modalità registro 1: richiesto 3, letto 1); nessuna ripetizione del comando. Il tempo effettivo può essere maggiore per latenza di rete.

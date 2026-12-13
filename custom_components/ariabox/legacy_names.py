@@ -80,3 +80,39 @@ def can_reclaim_orphan_modbus(
         state.state == "unavailable"
         and getattr(state, "attributes", {}).get("restored") is True
     )
+
+
+# Friendly names matching the original YAML-defined Legacy sensors.
+# Entity IDs are managed independently by legacy_target_id().
+_LEGACY_DISPLAY_LABELS = {
+    "legacy_power": "Consumo istantaneo",
+    "legacy_energy": "Consumo",
+    "legacy_pressure": "Pressione",
+    "legacy_5": "Temperatura",
+    "fan_total_power": "Potenza totale ventole",
+    "pressure_reset": "Reset pressione",
+}
+
+_FAN_DISPLAY_LABELS = {
+    "3": "Ventola {n}",
+    "31": "Consumo Ventola {n}",
+    "10": "Allarme 1 Ventola {n}",
+    "17": "Allarme 2 Ventola {n}",
+    "reset": "Reset ventola {n}",
+}
+
+
+def legacy_display_name(device_name, key):
+    """Return original YAML-style entity name, sensor first and device last.
+
+    For example: 'Consumo istantaneo Ariabox 09' and
+    'Ventola 1 Ariabox 09'. Unknown keys are left to their entity classes.
+    """
+    key = str(key)
+    label = _LEGACY_DISPLAY_LABELS.get(key)
+    if label is None:
+        match = re.fullmatch(r"fan_([1-3])_(3|31|10|17|reset)", key)
+        if match:
+            number, address = match.groups()
+            label = _FAN_DISPLAY_LABELS[address].format(n=number)
+    return f"{label} {device_name}" if label else None
