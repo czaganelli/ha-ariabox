@@ -2,6 +2,17 @@
 
 Storico cumulativo delle release pubblicate, dalla più recente. Le funzionalità pianificate non sono considerate pubblicate. Aggiornare questo stesso file a ogni release.
 
+## 0.5.9 — 2026-12-13
+
+- **Fix migrazione Legacy all'avvio:** rimosso il primo controllo che mostrava erroneamente messaggi `Cannot migrate ... reclaim_after_start=False`.
+- La migrazione di recupero parte solo quando Home Assistant raggiunge `CoreState.running`, e durante una ricarica a sistema già avviato.
+- Marcato con `@callback` l'handler dell'evento `EVENT_HOMEASSISTANT_STARTED` per eseguire le operazioni sul registro entità nel thread/event loop corretto e non in executor.
+- Aggiunti test di regressione sul ciclo di vita, evitando la doppia migrazione e i controlli durante `STARTING`.
+- Inalterati controlli anti-collisione, nomi legacy, `unique_id`, climate e statistiche Recorder.
+- Nessun test su Home Assistant reale nel rilascio: da collaudare su Ariabox 09 con vecchi sensori YAML disattivati.
+
+[Release](https://github.com/czaganelli/ha-ariabox/releases/tag/0.5.9)
+
 ## 0.5.8 — 2026-12-13
 
 - **Correzione migrazione Legacy** per le entità YAML Modbus orfane visualizzate da Home Assistant come `unavailable` con attributo `restored: true` anche dopo la rimozione dello YAML.

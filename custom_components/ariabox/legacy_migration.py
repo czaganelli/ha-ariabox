@@ -2,6 +2,7 @@
 
 import logging
 
+from homeassistant.core import CoreState
 from homeassistant.helpers import entity_registry as er
 from homeassistant.helpers.entity_platform import async_get_platforms
 from homeassistant.util import slugify
@@ -52,7 +53,8 @@ def migrate_legacy_entities(hass, config_entry, *, reclaim_orphans=False):
         for platform in async_get_platforms(hass, "modbus")
         for entity_id in platform.entities
     }
-    can_reclaim_now = reclaim_orphans and hass.is_running
+    # is_running also covers STARTING; never reclaim until RUNNING.
+    can_reclaim_now = reclaim_orphans and hass.state is CoreState.running
 
     for domain, key in specs:
         unique_id = f"{config_entry.entry_id}_{key}"

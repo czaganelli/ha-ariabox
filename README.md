@@ -1,6 +1,6 @@
 # Ariabox Modbus
 
-Integrazione personalizzata per Home Assistant per monitorare e controllare le unità Ariabox tramite Modbus TCP. Release documentata: **0.5.8**, PyModbus 3.13.1.
+Integrazione personalizzata per Home Assistant per monitorare e controllare le unità Ariabox tramite Modbus TCP. Release documentata: **0.5.9**, PyModbus 3.13.1.
 
 ## Funzionalità
 - Driver attuale e Legacy selezionabili nella configurazione grafica.
@@ -15,7 +15,13 @@ Integrazione personalizzata per Home Assistant per monitorare e controllare le u
 - Driver Legacy: nessun sensore relativo al secondo compressore, anche se presente in configurazioni storiche.
 - **0.5.5:** Gateway Modbus TCP generici da `configuration.yaml`, con sensori numerici, sensori binari e switch, letture a intervalli configurabili e TCP/lock condivisi quando coincidono host e porta.
 
-## Ripristino automatico delle entità Legacy — 0.5.8
+## Ripristino automatico delle entità Legacy — 0.5.9
+
+**Correzione 0.5.9:** la migrazione dei nomi viene eseguita una sola volta, dopo che Home Assistant è realmente in stato `RUNNING`, oppure subito se si ricarica l'integrazione a Home Assistant già avviato. La 0.5.8 generava avvisi prematuri `reclaim_after_start=False` durante il primo controllo: non indicavano da soli un fallimento definitivo. Il callback è ora eseguito nel thread dell'event loop di Home Assistant, evitando l'esecuzione delle operazioni sul registro in un executor.
+
+Il controllo di sicurezza rimane attivo: si possono recuperare solo i nomi occupati da entità Modbus YAML orfane, non più attive e prive di config entry. Non vengono cancellate statistiche Recorder, non vengono cambiati gli `unique_id` e la climate rimane invariata. In caso di conflitto effettivo, i log riportano la causa.
+
+### Comportamento delle versioni precedenti
 
 **Novità 0.5.8:** Home Assistant può mantenere una vecchia entità YAML nel registro come stato `unavailable` con attributo `restored: true`, anche se lo YAML è già stato commentato. La 0.5.7 trattava questi stati ripristinati come entità attive e non poteva recuperarne gli ID.
 

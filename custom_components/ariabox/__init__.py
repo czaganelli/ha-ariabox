@@ -1,5 +1,6 @@
 from homeassistant import config_entries
 from homeassistant.const import EVENT_HOMEASSISTANT_STARTED
+from homeassistant.core import CoreState, callback
 from .yaml_config import CONFIG_SCHEMA
 from .extra_modbus import ExtraModbusCoordinator
 from .const import DOMAIN, SECOND_SENSORS
@@ -45,8 +46,6 @@ async def async_setup_entry(hass,entry):
             entity_id=registry.async_get_entity_id("sensor",DOMAIN,f"{entry.entry_id}_{sensor[1]}")
             if entity_id:
                 registry.async_remove(entity_id)
-    if coordinator.legacy:
-        migrate_legacy_entities(hass, entry)
     devices=dr.async_get(hass)
     device=next((device for device in dr.async_entries_for_config_entry(devices,entry.entry_id)
                  if (DOMAIN,entry.entry_id) in device.identifiers),None)
@@ -56,15 +55,17 @@ async def async_setup_entry(hass,entry):
     if coordinator.legacy and entry.data.get("legacy_names", True):
         # Wait until all YAML platforms have finished starting. Deleting any
         # registry entry earlier can mistakenly reclaim a still-loading entity.
+        @callback
         def reclaim_after_start(_event=None):
             pending = hass.data.get("ariabox_legacy_reclaim_listeners", {})
             pending.pop(entry.entry_id, None)
-            if entry.entry_id in hass.data.get(DOMAIN, {}):
+            if (entry.entry_id in hass.data.get(DOMAIN, {})
+                    and hass.state is CoreState.running):
                 migrate_legacy_entities(
                     hass, entry, reclaim_orphans=True
                 )
 
-        if hass.is_running:
+        if hass.state is CoreState.running:
             reclaim_after_start()
         else:
             unsubscribe = hass.bus.async_listen_once(
