@@ -2,6 +2,16 @@
 
 Storico cumulativo delle release pubblicate, dalla più recente. Le funzionalità pianificate non sono considerate pubblicate. Aggiornare questo stesso file a ogni release.
 
+## 0.5.15 — 2026-12-14
+
+- **extra_modbus YAML:** accettati `unique_id` come alias di `id` e `input_type` come alias di `register` per sensori, sensori binari e switch, senza modificare il formato interno già esistente.
+- Normalizzazione prima della validazione Voluptuous; conflitti tra alias e chiavi originali sono rifiutati esplicitamente.
+- Gli `unique_id` effettivi generati da Ariabox (host, porta, categoria, id) restano invariati. Nessuna migrazione automatica degli `entity_id` o delle statistiche di Home Assistant Modbus.
+- Documentata la configurazione `Quadro produzione` con i due contatori a slave 3, registri 50536/50780 e scale originali. Test di regressione dedicati.
+- Nessuna modifica alle altre Ariabox o al driver RS485 Legacy.
+
+[Release](https://github.com/czaganelli/ha-ariabox/releases/tag/0.5.15)
+
 ## 0.5.14 — 2026-12-13
 
 - **RS485 Legacy:** pausa configurabile tra richieste Modbus TCP dirette agli slave del singolo convertitore, valore iniziale `150 ms` (`rs485_gap_ms`, intervallo 0–1000 ms, 0 per disattivare). Attesa calcolata dalla fine della risposta o timeout precedente, protetta dal lock già condiviso sul gateway.

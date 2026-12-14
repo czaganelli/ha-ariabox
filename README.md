@@ -1,6 +1,6 @@
 # Ariabox Modbus
 
-Integrazione personalizzata per Home Assistant per monitorare e controllare le unità Ariabox tramite Modbus TCP. Release documentata: **0.5.14**, PyModbus 3.13.1.
+Integrazione personalizzata per Home Assistant per monitorare e controllare le unità Ariabox tramite Modbus TCP. Release documentata: **0.5.15**, PyModbus 3.13.1.
 
 ## Funzionalità
 - Driver attuale e Legacy selezionabili nella configurazione grafica.
@@ -207,6 +207,59 @@ i nomi di dispositivo ed entità: il driver non può imporre l'ordine inverso
 alle card standard senza personalizzarne la configurazione. Il file di esempio
 **non cambia** `entity_id`, `unique_id`, nomi scelti dall'utente, entità
 del registro o statistiche Recorder.
+
+## Compatibilità YAML extra_modbus — 0.5.15
+
+Per i sensori `extra_modbus` il driver accetta sia `id` sia
+`unique_id` come nome del campo identificativo, e sia `register` sia
+`input_type` per scegliere `holding` oppure `input`.
+Il supporto degli alias vale anche per sensori binari e switch, rispettando
+i relativi tipi di registro consentiti. Se si specificano entrambe le forme
+con valori diversi, la configurazione viene rifiutata esplicitamente.
+
+**Attenzione:** `unique_id` è un alias YAML di `id`, NON imposta
+direttamente il `unique_id` dell'integrazione Home Assistant standard
+`modbus`. Gli identificativi interni del nostro driver rimangono
+`extra_<host>_<port>_<tipo>_<id>`; non viene effettuata alcuna migrazione
+automatica di `entity_id`, nomi personalizzati o statistiche Recorder.
+
+Configurazione di esempio che usa gli alias:
+
+```yaml
+ariabox:
+  extra_modbus:
+    - name: Quadro produzione
+      host: 192.168.1.59
+      port: 8899
+      slave: 3
+      scan_interval: 30
+      sensors:
+        - name: Consumo istantaneo Ariabox
+          unique_id: consumoariabox
+          unit_of_measurement: W
+          device_class: power
+          slave: 3
+          address: 50536
+          data_type: int32
+          input_type: holding
+          scale: 10
+          precision: 2
+        - name: Consumo Ariabox
+          unique_id: energyariabox
+          unit_of_measurement: Wh
+          slave: 3
+          address: 50780
+          scale: 1000
+          data_type: int32
+          input_type: holding
+          device_class: energy
+          state_class: total_increasing
+```
+
+I fattori di scala sono mantenuti come nell'esempio originale dell'utente;
+verificare le unità fisiche sul contatore prima di usare i risultati.
+La modifica riguarda solo la validazione della configurazione YAML e
+non cambia le letture, le scritture, la gestione RS485 o i driver Legacy.
 
 ## Installazione
 Aggiungere https://github.com/czaganelli/ha-ariabox come repository personalizzato di tipo Integrazione nel gestore delle integrazioni personalizzate (HACS/Marketplace, secondo la versione installata). Installare, riavviare Home Assistant e aggiungere Ariabox Modbus da Impostazioni > Dispositivi e servizi.

@@ -1,4 +1,4 @@
-# Modbus generico opzionale — Ariabox 0.5.5
+# Modbus generico opzionale — Ariabox 0.5.15
 
 Questa estensione consente di aggiungere periferiche Modbus TCP senza installare una seconda integrazione Modbus per gli stessi host/porta. Le entità sono create attraverso una config entry importata dalla sezione `ariabox:` di `configuration.yaml`. Non occorre definire un dispositivo Ariabox nativo per usare un gateway aggiuntivo.
 
@@ -63,8 +63,8 @@ Gli indirizzi nell'esempio sono indicativi e **non sono una mappa valida per qua
 - `slave`: default 1, sovrascrivibile per ciascuna entità. Valori ammessi 1..247.
 - `timeout`: 1..30 secondi, default 3. `retries`: 0..3, default 0. Se un gateway è già in uso da una Ariabox, prevalgono timeout e retries della prima connessione.
 - `scan_interval`: 5..3600 secondi, default 30; sovrascrivibile per entità. La scansione è approssimata dal periodo minimo configurato per il gateway.
-- `id`: identificatore univoco nella categoria; stabile anche quando cambia il nome visualizzato. `address`: 0..65535, indirizzo Modbus **zero-based**.
-- `sensors.register`: `holding` oppure `input`; `data_type`: `uint16`, `int16`, `uint32`, `int32`, `float32`; `word_order`: `big` o `little` per valori a 32 bit. Byte order per singolo registro big-endian.
+- `id` (alias `unique_id`): identificatore univoco nella categoria; stabile anche quando cambia il nome visualizzato. `address`: 0..65535, indirizzo Modbus **zero-based**.
+- `sensors.register` (alias `input_type`): `holding` oppure `input`; `data_type`: `uint16`, `int16`, `uint32`, `int32`, `float32`; `word_order`: `big` o `little` per valori a 32 bit. Byte order per singolo registro big-endian.
 - `sensors.scale`: moltiplicatore, default 1. `offset`: somma, default 0. `precision`: cifre decimali, default 2.
 - `sensors.unit_of_measurement`, `device_class`, `state_class`: metadati Home Assistant facoltativi. Scegliere classi e unità coerenti.
 - `binary_sensors.register`: `coil`, `discrete`, `holding`, `input`; `on_value`: default 1; sui registri controlla il valore uint16.
@@ -77,3 +77,16 @@ Le configurazioni grafiche per i modelli Ariabox attuale e Legacy, così come i 
 Le connessioni TCP e il lock sono condivisi solo se host e porta coincidono *esattamente* (ignorando la differenza maiuscolo/minuscolo); indirizzi diversi risolti sullo stesso gateway potrebbero comunque creare sessioni distinte. Non impostare la stessa uscita in due automazioni concorrenti. Una scrittura Modbus può attivare fisicamente un attuatore: testare prima senza carichi e fare sempre riferimento alle protezioni hardware.
 
 Il sistema non presume che ogni hardware usi la stessa mappa registri. La funzione 0.5.5 non è stata ancora validata sul campo: richiede collaudo su Home Assistant reale e sui differenti modelli.
+
+
+## Alias di compatibilità introdotti nella 0.5.15
+
+`unique_id` viene interpretato come alias della chiave `id`;
+`input_type` come alias di `register`. Il valore diventa parte
+dell'identificativo generato da Ariabox e non coincide necessariamente
+con l'ID nativo dell'integrazione ufficiale Home Assistant Modbus.
+Non modifica gli ID già registrati per le configurazioni `id`/`register`.
+
+Se alias e campo originale sono entrambi presenti, devono coincidere
+esattamente. Le impostazioni non supportate dal driver continuano a
+essere rifiutate per evitare configurazioni ambigue.

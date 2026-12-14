@@ -5,13 +5,16 @@ import voluptuous as vol
 from homeassistant.helpers import config_validation as cv
 
 from .const import DOMAIN
+from .yaml_aliases import normalize_entity_aliases
 
 
 def bounded_int(low, high):
     return vol.All(vol.Coerce(int), vol.Range(min=low, max=high))
 
 
-SENSOR_SCHEMA = vol.Schema(
+SENSOR_SCHEMA = vol.All(
+    normalize_entity_aliases,
+    vol.Schema(
     {
         vol.Required("id"): cv.slug,
         vol.Required("name"): cv.string,
@@ -32,9 +35,12 @@ SENSOR_SCHEMA = vol.Schema(
             ["measurement", "total", "total_increasing"]
         ),
     }
+    ),
 )
 
-BINARY_SENSOR_SCHEMA = vol.Schema(
+BINARY_SENSOR_SCHEMA = vol.All(
+    normalize_entity_aliases,
+    vol.Schema(
     {
         vol.Required("id"): cv.slug,
         vol.Required("name"): cv.string,
@@ -47,9 +53,12 @@ BINARY_SENSOR_SCHEMA = vol.Schema(
         vol.Optional("scan_interval"): bounded_int(5, 3600),
         vol.Optional("device_class"): cv.string,
     }
+    ),
 )
 
-SWITCH_SCHEMA = vol.Schema(
+SWITCH_SCHEMA = vol.All(
+    normalize_entity_aliases,
+    vol.Schema(
     {
         vol.Required("id"): cv.slug,
         vol.Required("name"): cv.string,
@@ -60,6 +69,7 @@ SWITCH_SCHEMA = vol.Schema(
         vol.Optional("off_value", default=0): bounded_int(0, 65535),
         vol.Optional("scan_interval"): bounded_int(5, 3600),
     }
+    ),
 )
 
 
