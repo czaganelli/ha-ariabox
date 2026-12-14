@@ -100,6 +100,7 @@ GATEWAY_SCHEMA = vol.All(
             vol.Optional("scan_interval", default=30): bounded_int(5, 3600),
             vol.Optional("timeout", default=3): bounded_int(1, 30),
             vol.Optional("retries", default=0): bounded_int(0, 3),
+            vol.Optional("request_gap_ms", default=150): bounded_int(0, 1000),
             vol.Optional("sensors", default=list): [SENSOR_SCHEMA],
             vol.Optional("binary_sensors", default=list): [BINARY_SENSOR_SCHEMA],
             vol.Optional("switches", default=list): [SWITCH_SCHEMA],

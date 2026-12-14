@@ -2,6 +2,16 @@
 
 Storico cumulativo delle release pubblicate, dalla più recente. Le funzionalità pianificate non sono considerate pubblicate. Aggiornare questo stesso file a ogni release.
 
+## 0.5.16 — 2026-12-14
+
+- **extra_modbus:** pausa configurabile `request_gap_ms` tra transazioni Modbus TCP (default 150 ms, 0–1000 ms), conteggiata dal termine di ogni richiesta anche in caso di timeout. Usa il lock e il pacer condivisi sul gateway, senza moltiplicare connessioni o invii di scrittura.
+- **Diagnostica per gateway e slave:** log distinti di disponibilità TCP, slave, tipo registro, indirizzo e numero di errori consecutivi, con avvisi diradati e messaggio di recupero dopo la prima lettura riuscita.
+- Conservati indirizzi, slave, fattori di scala, `entity_id`, `unique_id`, statistiche e compatibilità YAML `unique_id`/`input_type` della 0.5.15. Driver Legacy invariato.
+- Test di regressione per soglie diagnostiche, isolamento dei contatori per slave e percorso di lettura/scrittura con pacing.
+- La pausa può mitigare ma non risolve necessariamente un convertitore non rispondente o risposte TCP tardive.
+
+[Release](https://github.com/czaganelli/ha-ariabox/releases/tag/0.5.16)
+
 ## 0.5.15 — 2026-12-14
 
 - **extra_modbus YAML:** accettati `unique_id` come alias di `id` e `input_type` come alias di `register` per sensori, sensori binari e switch, senza modificare il formato interno già esistente.

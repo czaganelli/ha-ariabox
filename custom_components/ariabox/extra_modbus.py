@@ -18,6 +18,7 @@ from homeassistant.util import slugify
 
 from .const import DOMAIN
 from .coordinator import Gateway
+from .extra_modbus_diagnostics import ModbusFailureTracker
 
 _LOGGER = logging.getLogger(__name__)
 KINDS = (
@@ -70,6 +71,9 @@ class ExtraModbusCoordinator(DataUpdateCoordinator):
         self.lock = self.gateway.lock
         self.definitions = list(iter_definitions(data))
         self.poll_times = {}
+        self.request_gap_ms = int(data.get("request_gap_ms", 150))
+        self.diagnostics = ModbusFailureTracker()
+        self._tcp_connected = None
         intervals = [
             definition.get("scan_interval", data.get("scan_interval", 30))
             for _, _, definition in self.definitions
@@ -88,8 +92,34 @@ class ExtraModbusCoordinator(DataUpdateCoordinator):
             self.pool.pop(self.gateway_key, None)
 
     async def _connect(self):
-        if not self.client.connected and not await self.client.connect():
-            raise UpdateFailed("Gateway Modbus TCP non raggiungibile")
+        """Share the existing TCP connection and report gateway transitions."""
+        try:
+            if not self.client.connected and not await self.client.connect():
+                raise UpdateFailed("Gateway Modbus TCP non raggiungibile")
+        except Exception:
+            if self._tcp_connected is not False:
+                _LOGGER.warning(
+                    "extra_modbus gateway %s:%s: connessione TCP non disponibile",
+                    *self.gateway_key,
+                )
+            self._tcp_connected = False
+            raise
+        if self._tcp_connected is not True:
+            _LOGGER.info(
+                "extra_modbus gateway %s:%s: connessione TCP attiva",
+                *self.gateway_key,
+            )
+        self._tcp_connected = True
+
+    async def _request(self, method, *args, **kwargs):
+        """Pace all extra_modbus requests while holding the gateway lock.
+
+        The shared pacer also coordinates with Legacy on the same host:port;
+        PyModbus remains responsible for TCP transaction IDs and late frames.
+        """
+        return await self.gateway.legacy_pacer.run(
+            lambda: method(*args, **kwargs), self.request_gap_ms
+        )
 
     async def _read_value(self, kind, definition):
         address = definition["address"]
@@ -101,7 +131,7 @@ class ExtraModbusCoordinator(DataUpdateCoordinator):
                 if register == "coil"
                 else self.client.read_discrete_inputs
             )
-            response = await read(address, count=1, device_id=slave)
+            response = await self._request(read, address, count=1, device_id=slave)
             if response.isError() or not response.bits:
                 raise UpdateFailed(f"Errore bit {slave}:{address}: {response}")
             return int(response.bits[0])
@@ -113,7 +143,7 @@ class ExtraModbusCoordinator(DataUpdateCoordinator):
             if register == "input"
             else self.client.read_holding_registers
         )
-        response = await read(address, count=count, device_id=slave)
+        response = await self._request(read, address, count=count, device_id=slave)
         if response.isError() or len(response.registers) < count:
             raise UpdateFailed(f"Errore registro {slave}:{address}: {response}")
         return decode_registers(
@@ -134,19 +164,37 @@ class ExtraModbusCoordinator(DataUpdateCoordinator):
                 if now - self.poll_times.get(key, float("-inf")) < interval:
                     continue
                 self.poll_times[key] = now
+                slave = definition.get("slave", self.entry.data.get("slave", 1))
                 try:
                     result[key] = await self._read_value(kind, definition)
                 except Exception as exc:
                     result.pop(key, None)
-                    _LOGGER.warning(
-                        "Lettura Modbus %s (%s:%s, slave %s, addr %s) fallita: %s",
-                        key,
+                    count, warning = self.diagnostics.failure(slave)
+                    logger = _LOGGER.warning if warning else _LOGGER.debug
+                    logger(
+                        "extra_modbus %s:%s slave=%s entity=%s register=%s "
+                        "addr=%s failures=%s tcp_connected=%s: %s",
                         self.entry.data["host"],
                         self.entry.data["port"],
-                        definition.get("slave", self.entry.data.get("slave", 1)),
+                        slave,
+                        key,
+                        definition["register"],
                         definition["address"],
+                        count,
+                        self.client.connected,
                         exc,
                     )
+                else:
+                    recovered = self.diagnostics.success(slave)
+                    if recovered:
+                        _LOGGER.info(
+                            "extra_modbus %s:%s slave=%s: lettura recuperata "
+                            "dopo %s errori consecutivi",
+                            self.entry.data["host"],
+                            self.entry.data["port"],
+                            slave,
+                            recovered,
+                        )
         return result
 
     async def write_switch(self, key, definition, enabled):
@@ -157,12 +205,12 @@ class ExtraModbusCoordinator(DataUpdateCoordinator):
         async with self.lock:
             await self._connect()
             if definition["register"] == "coil":
-                response = await self.client.write_coil(
-                    address, bool(value), device_id=slave
+                response = await self._request(
+                    self.client.write_coil, address, bool(value), device_id=slave
                 )
             else:
-                response = await self.client.write_register(
-                    address, int(value), device_id=slave
+                response = await self._request(
+                    self.client.write_register, address, int(value), device_id=slave
                 )
             if response.isError():
                 raise RuntimeError(f"Scrittura Modbus fallita: {response}")

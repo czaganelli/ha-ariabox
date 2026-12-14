@@ -1,6 +1,6 @@
 # Ariabox Modbus
 
-Integrazione personalizzata per Home Assistant per monitorare e controllare le unità Ariabox tramite Modbus TCP. Release documentata: **0.5.15**, PyModbus 3.13.1.
+Integrazione personalizzata per Home Assistant per monitorare e controllare le unità Ariabox tramite Modbus TCP. Release documentata: **0.5.16**, PyModbus 3.13.1.
 
 ## Funzionalità
 - Driver attuale e Legacy selezionabili nella configurazione grafica.
@@ -260,6 +260,40 @@ I fattori di scala sono mantenuti come nell'esempio originale dell'utente;
 verificare le unità fisiche sul contatore prima di usare i risultati.
 La modifica riguarda solo la validazione della configurazione YAML e
 non cambia le letture, le scritture, la gestione RS485 o i driver Legacy.
+
+## extra_modbus: pausa TCP/RS485 e diagnostica — 0.5.16
+
+La lettura generica `extra_modbus` ora applica tra richieste consecutive
+una pausa configurabile `request_gap_ms` in millisecondi (default `150`,
+ammessi `0`–`1000`). È una pausa dal completamento della richiesta precedente,
+anche se ha generato un timeout; la prima richiesta non viene ritardata.
+La comunicazione Modbus TCP, lo slave, i registri e i fattori di scala
+rimangono invariati. In caso di timeout, il driver non invia automaticamente
+scritture supplementari e non interpreta manualmente le risposte ritardate.
+
+Esempio per il gateway `192.168.1.59:8899`, da aggiungere a livello
+di gateway dentro `extra_modbus:` (non nei singoli sensori):
+
+```yaml
+      request_gap_ms: 150
+```
+
+Per ogni slave il registro di Home Assistant riporta il conteggio degli
+errori **consecutivi**, il tipo registro, l'indirizzo e lo stato della
+connessione TCP. Gli avvisi vengono diradati, e una lettura riuscita
+registra il recupero e azzera il contatore dello slave. Una connessione
+TCP attiva non garantisce che l'unità RS485 stia rispondendo.
+
+Quando una connessione TCP è assente, il driver la riconnette
+attraverso il client PyModbus esistente, evitando di aprire connessioni
+aggiuntive o di interrompere gli altri utenti dello stesso gateway.
+La stessa connessione e il lock continuano ad essere condivisi con
+altre istanze Ariabox sullo stesso host:porta.
+
+**Nota:** la pausa può ridurre i timeout di convertitori lenti, ma non
+garantisce il recupero di dispositivi assenti o di altri problemi
+fisici/seriali. Rimangono invariati `unique_id`, `entity_id`,
+statistiche Recorder, nomi, scale, mapping e il driver Legacy.
 
 ## Installazione
 Aggiungere https://github.com/czaganelli/ha-ariabox come repository personalizzato di tipo Integrazione nel gestore delle integrazioni personalizzate (HACS/Marketplace, secondo la versione installata). Installare, riavviare Home Assistant e aggiungere Ariabox Modbus da Impostazioni > Dispositivi e servizi.
