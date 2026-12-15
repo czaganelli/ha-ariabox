@@ -13,7 +13,7 @@ class AriaboxCoordinator(DataUpdateCoordinator):
         super().__init__(hass,logging.getLogger(__name__),name=entry.title,
                          update_interval=timedelta(seconds=entry.data["interval"]))
         # Always use the Home Assistant shared Modbus manager.
-        # Old config entries may still contain shared_connection: false.
+        # Old configurations are migrated implicitly to this manager.
         self.client=make_shared_client(hass,entry)
         self.legacy=entry.data.get("model","current")=="legacy"
         self.read_failures={}
