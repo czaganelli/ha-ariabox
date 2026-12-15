@@ -2,6 +2,15 @@
 
 Storico cumulativo delle release pubblicate, dalla più recente. Le funzionalità pianificate non sono considerate pubblicate. Aggiornare questo stesso file a ogni release.
 
+## In preparazione — 0.5.17 (non pubblicata)
+
+- **Climatizzatori Ariabox modello attuale e Legacy:** modalità sperimentale `shared_connection` nella configurazione grafica (default disattivata). Quando attiva, `async_get_unit` usa il gestore Modbus ufficiale di Home Assistant 2026.9+ con `ModbusTcpParams`.
+- Adattatore compatibile con le attuali letture FC03/FC04/FC01, scrittura FC16 per climate, reset FC06/FC05 e risposte PyModbus. Nessun cambiamento a registri, comandi, unità, `unique_id`, `entity_id`, scheduler o dati Recorder.
+- Per Legacy la pausa configurata `rs485_gap_ms` viene delegata a `ModbusUnit.set_message_spacing` anziché duplicare le attese. Timeout configurato tramite `require_timeout`; riconnessione e arbitraggio sono del gestore HA.
+- Verifica di riconfigurazione tramite `async_get_temporary_unit`, senza aprire un secondo client TCP autonomo.
+- `extra_modbus` resta nella sua architettura precedente e non viene modificato. La modalità sperimentale va attivata per intero per ciascun gateway per evitare di mescolare connessioni gestite e autonome allo stesso endpoint.
+- Da collaudare con una sola Ariabox prima di un'eventuale distribuzione a tutte le unità.
+
 ## 0.5.16 — 2026-12-14
 
 - **extra_modbus:** pausa configurabile `request_gap_ms` tra transazioni Modbus TCP (default 150 ms, 0–1000 ms), conteggiata dal termine di ogni richiesta anche in caso di timeout. Usa il lock e il pacer condivisi sul gateway, senza moltiplicare connessioni o invii di scrittura.

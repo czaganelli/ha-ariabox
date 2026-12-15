@@ -1,6 +1,6 @@
 # Ariabox Modbus
 
-Integrazione personalizzata per Home Assistant per monitorare e controllare le unità Ariabox tramite Modbus TCP. Release documentata: **0.5.16**, PyModbus 3.13.1.
+Integrazione personalizzata per Home Assistant per monitorare e controllare le unità Ariabox tramite Modbus TCP. Release pubblicata: **0.5.16**; sviluppo sperimentale 0.5.17 non pubblicato, PyModbus 3.13.1.
 
 ## Funzionalità
 - Driver attuale e Legacy selezionabili nella configurazione grafica.
@@ -294,6 +294,27 @@ altre istanze Ariabox sullo stesso host:porta.
 garantisce il recupero di dispositivi assenti o di altri problemi
 fisici/seriali. Rimangono invariati `unique_id`, `entity_id`,
 statistiche Recorder, nomi, scale, mapping e il driver Legacy.
+
+## Connessione Modbus condivisa dei climatizzatori — 0.5.17 in sviluppo
+
+In `Riconfigura`, per le Ariabox attuali e Legacy, `shared_connection: true`
+abilita il gestore Modbus di Home Assistant 2026.9+, tramite `async_get_unit`.
+È **disattivato per impostazione predefinita**, pertanto la 0.5.16 e le
+config entry esistenti non vengono migrate automaticamente. Provare su un
+solo gateway per volta; evitare di tenere contemporaneamente modalità
+condivisa e autonoma su due config entry che puntano allo stesso
+`host:port`.
+
+Il driver mantiene FC16 per scritture climate, conferma di 10 s per
+Legacy e tutti gli entity ID. La connessione è di proprietà del gestore
+di Home Assistant. `rs485_gap_ms` su Legacy diventa
+`ModbusUnit.set_message_spacing`, mentre `timeout` usa
+`ModbusUnit.require_timeout`. Il parametro PyModbus `retries` non
+è utilizzato in modalità condivisa e le regole del gestore ufficiale
+possono differire dal vecchio driver.
+
+`extra_modbus` resta invariato. Si tratta di una prova sperimentale,
+non ancora validata su hardware Ariabox.
 
 ## Installazione
 Aggiungere https://github.com/czaganelli/ha-ariabox come repository personalizzato di tipo Integrazione nel gestore delle integrazioni personalizzate (HACS/Marketplace, secondo la versione installata). Installare, riavviare Home Assistant e aggiungere Ariabox Modbus da Impostazioni > Dispositivi e servizi.

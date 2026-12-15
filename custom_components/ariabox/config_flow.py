@@ -3,6 +3,8 @@ from homeassistant import config_entries
 from homeassistant.helpers import selector
 from pymodbus.client import AsyncModbusTcpClient
 from .const import DOMAIN
+from modbus_connection import ModbusTcpParams
+from homeassistant.components.modbus import async_get_temporary_unit
 
 def number_box(minimum, maximum):
     return selector.NumberSelector(selector.NumberSelectorConfig(
@@ -30,6 +32,7 @@ def schema(data):
         vol.Required("interval", default=data.get("interval",30)): number_box(5, 3600),
         vol.Required("timeout", default=data.get("timeout",3)): number_box(1, 30),
         vol.Required("retries", default=data.get("retries",0)): number_box(0, 3),
+        vol.Required("shared_connection",default=data.get("shared_connection",False)): bool,
         vol.Required("fan_count", default=str(data.get("fan_count",3 if legacy else 0))): selector.SelectSelector(selector.SelectSelectorConfig(
             options=["2","3"] if legacy else ["0", "1", "2", "3"], mode=selector.SelectSelectorMode.DROPDOWN,
         )),
@@ -63,6 +66,8 @@ async def validate(data,hass,exclude=None):
     key=(data["host"].lower(),data["port"])
     for e in hass.config_entries.async_entries(DOMAIN):
         if e.entry_id!=exclude and (e.data["host"].lower(),e.data["port"])==key and set(ids)&set(slave_ids(e.data)):return "duplicate_slave"
+    if data.get("shared_connection",False):
+        return await probe_shared(data,hass)
     gateway=hass.data.get("ariabox_gateways",{}).get(key)
     if gateway:
         async with gateway.lock:
@@ -70,6 +75,37 @@ async def validate(data,hass,exclude=None):
     client=AsyncModbusTcpClient(data["host"],port=data["port"],timeout=data.get('timeout',3),retries=data.get('retries',0))
     try:return await probe(data,client)
     finally:client.close()
+
+async def probe_shared(data,hass):
+    """Validate using a temporary unit on HA's managed Modbus connection."""
+    params=ModbusTcpParams(host=data["host"],port=int(data["port"]))
+    try:
+        async with async_get_temporary_unit(
+            hass,params,int(data["slave"])
+        ) as unit:
+            if data.get("model")=="legacy":
+                values=await unit.read_holding_registers(5,1)
+            else:
+                values=await unit.read_input_registers(30006,1)
+            if not values:
+                return "cannot_read"
+            if data.get("model")!="legacy":
+                mode=data.get("second_compressor_mode","auto")
+                if mode=="auto":
+                    try:
+                        capacity=await unit.read_input_registers(30004,1)
+                        if not capacity or not 0<capacity[0]<65535:
+                            raise ValueError("Invalid capacity")
+                        data["second_compressor"]=capacity[0]>=200
+                    except Exception:
+                        if "second_compressor" not in data:
+                            return "cannot_read"
+                else:
+                    data["second_compressor"]=mode=="yes"
+    except Exception:
+        return "cannot_connect"
+    return None
+
 
 async def probe(data,client):
     try:
