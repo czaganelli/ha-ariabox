@@ -2,6 +2,15 @@
 
 Storico cumulativo delle release pubblicate, dalla più recente. Le funzionalità pianificate non sono considerate pubblicate. Aggiornare questo stesso file a ogni release.
 
+## 0.5.19 — 2026-12-15
+
+- **Friendly name Legacy (Ariabox 09 e altre unità Legacy):** sensori e switch usano il nome esplicito completo «Temperatura Ariabox 09», «Pressione Ariabox 09», «Consumo Ariabox 09», «Ventola 1 Ariabox 09» ecc. La modalità `has_entity_name=False` richiesta dagli `entity_id` storici non aggiunge automaticamente il nome dispositivo: corretto l'accoppiamento fra queste proprietà.
+- Nessuna rinomina degli `entity_id` e degli `unique_id`, nessuna cancellazione dello storico e nessun cambiamento a registri, comandi o connessione condivisa Modbus. La climate resta invariata.
+- Preservati eventuali nomi personalizzati manualmente nel registro entità di Home Assistant; il driver modifica solo il nome predefinito.
+- Test di regressione dedicati ai friendly name delle ventole, dei contatori, della temperatura, della pressione e degli switch Legacy.
+
+[Release](https://github.com/czaganelli/ha-ariabox/releases/tag/0.5.19)
+
 ## 0.5.18 — 2026-12-15
 
 - **Connessione Home Assistant condivisa obbligatoria** per tutti i climatizzatori Ariabox attuali e Legacy: eliminata la selezione `shared_connection` e rimossi i client Modbus TCP autonomi e il relativo pool `ariabox_gateways`.

@@ -1,6 +1,6 @@
 # Ariabox Modbus
 
-Integrazione personalizzata per Home Assistant per monitorare e controllare le unità Ariabox tramite Modbus TCP. Release pubblicata: **0.5.18**. Connessione Modbus condivisa obbligatoria., PyModbus 3.13.1.
+Integrazione personalizzata per Home Assistant per monitorare e controllare le unità Ariabox tramite Modbus TCP. Release pubblicata: **0.5.19**. Connessione Modbus condivisa obbligatoria.
 
 ## Funzionalità
 - Driver attuale e Legacy selezionabili nella configurazione grafica.
@@ -14,6 +14,20 @@ Integrazione personalizzata per Home Assistant per monitorare e controllare le u
 - **Legacy 0.5.6:** entity ID corretti nel formato `sensor.pressione_ariabox_09` (non `sensor.ariabox_09_pressione`) per tutte le entità sensor/switch; correzione automatica degli ID sbagliati generati dal driver, preservando gli ID personalizzati.
 - Driver Legacy: nessun sensore relativo al secondo compressore, anche se presente in configurazioni storiche.
 - **0.5.18:** ritirato il driver generico `extra_modbus`; utilizzare l'integrazione ufficiale Home Assistant Modbus per i dispositivi generici.
+
+## Friendly name delle unità Legacy — 0.5.19
+
+I sensori e gli switch Legacy ricevono un nome predefinito completo,
+ad esempio `Temperatura Ariabox 09`, `Pressione Ariabox 09`,
+`Consumo istantaneo Ariabox 09`, `Ventola 1 Ariabox 09`,
+`Consumo Ventola 1 Ariabox 09`. Le altre entità Legacy seguono
+lo stesso criterio «Misura Ariabox XX».
+
+Questo corregge i friendly name, **non** gli identificativi delle entità:
+`sensor.temperatura_ariabox_09` e tutti gli altri `entity_id` storici
+rimangono invariati. Home Assistant può mantenere eventuali nomi
+personalizzati dall'utente nel registro entità: tali nomi non vengono
+sovrascritti automaticamente dalla versione 0.5.19.
 
 ## Ripristino automatico delle entità Legacy — 0.5.9
 

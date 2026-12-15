@@ -1,6 +1,6 @@
 from homeassistant.components.switch import SwitchEntity
 from .entity import AriaboxEntity
-from .legacy_names import legacy_entity_name
+from .legacy_names import legacy_display_name
 from .const import DOMAIN
 
 async def async_setup_entry(hass,entry,async_add_entities):
@@ -12,7 +12,7 @@ class FanReset(AriaboxEntity,SwitchEntity):
         super().__init__(c,entry,f"fan_{i}_reset")
         self.index=i
         self._attr_name=(
-            legacy_entity_name(f"fan_{i}_reset")
+            legacy_display_name(entry.title, f"fan_{i}_reset")
             if c.legacy and entry.data.get("legacy_names", True)
             else f"Reset ventola {i}"
         )
@@ -31,7 +31,7 @@ class PressureReset(AriaboxEntity,SwitchEntity):
     def __init__(self,c,entry,key):
         super().__init__(c,entry,key)
         if c.legacy and entry.data.get("legacy_names", True):
-            self._attr_name=legacy_entity_name(key)
+            self._attr_name=legacy_display_name(entry.title, key)
 
     @property
     def available(self):return super().available and "pressure_reset" in self.coordinator.data
