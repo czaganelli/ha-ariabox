@@ -1,6 +1,6 @@
 from homeassistant.components.sensor import SensorEntity
 from .entity import AriaboxEntity
-from .legacy_names import legacy_display_name
+from .legacy_names import legacy_entity_name
 from .const import DOMAIN,SENSORS,SECOND_SENSORS
 
 async def async_setup_entry(hass,entry,async_add_entities):
@@ -38,11 +38,10 @@ class FanSensor(AriaboxEntity,SensorEntity):
     def __init__(self,c,entry,i,a,n,u,d):
         super().__init__(c,entry,f"fan_{i}_{a}")
         self.key=(i,a)
-        # Legacy entity IDs must remain sensor.<measurement>_ariabox_09.
-        # AriaboxEntity sets has_entity_name=False for these entities, so
-        # Home Assistant needs an explicit full friendly name here.
+        # Home Assistant 2026.4+ prefixes device.name even for Legacy
+        # entities. Keep the entity name unprefixed to prevent duplication.
         self._attr_name=(
-            legacy_display_name(entry.title, f"fan_{i}_{a}")
+            legacy_entity_name(f"fan_{i}_{a}")
             if c.legacy and entry.data.get("legacy_names", True)
             else f"Ventola {i} {n}"
         )
@@ -60,7 +59,7 @@ class FanTotal(AriaboxEntity,SensorEntity):
     def __init__(self,c,entry,key):
         super().__init__(c,entry,key)
         if c.legacy and entry.data.get("legacy_names", True):
-            self._attr_name=legacy_display_name(entry.title, key)
+            self._attr_name=legacy_entity_name(key)
 
     _attr_device_class="power"
     @property
@@ -75,7 +74,7 @@ class LegacySensor(AriaboxEntity,SensorEntity):
         self.key=key
         self.scale=scale
         self._attr_name=(
-            legacy_display_name(entry.title, f"legacy_{key}")
+            legacy_entity_name(f"legacy_{key}")
             if entry.data.get("legacy_names", True)
             else name
         )

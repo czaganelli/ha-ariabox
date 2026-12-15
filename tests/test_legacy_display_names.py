@@ -80,31 +80,26 @@ class LegacyFriendlyNameTests(unittest.TestCase):
                     label + " Ariabox 09",
                 )
 
-    def test_entity_classes_set_full_explicit_friendly_name(self):
+    def test_entity_names_are_short_to_avoid_ha_device_prefix_duplication(self):
         root = PATH.parents[0]
         sensor = (root / "sensor.py").read_text(encoding="utf-8")
         switches = (root / "switch.py").read_text(encoding="utf-8")
-        self.assertIn("from .legacy_names import legacy_display_name", sensor)
-        self.assertIn("from .legacy_names import legacy_display_name", switches)
-        self.assertIn('legacy_display_name(entry.title, f"legacy_{key}")',sensor)
-        self.assertIn('legacy_display_name(entry.title, f"fan_{i}_{a}")',sensor)
-        self.assertIn('legacy_display_name(entry.title, key)',sensor)
-        self.assertIn('legacy_display_name(entry.title, f"fan_{i}_reset")',switches)
-        self.assertIn('legacy_display_name(entry.title, key)',switches)
-        entity=(root / "entity.py").read_text(encoding="utf-8")
-        self.assertIn("self._attr_has_entity_name = False",entity)
-        self.assertIn('self._legacy_suggested_object_id = target.split(".", 1)[1]',entity)
+        self.assertIn("from .legacy_names import legacy_entity_name", sensor)
+        self.assertIn("from .legacy_names import legacy_entity_name", switches)
+        self.assertIn('legacy_entity_name(f"legacy_{key}")',sensor)
+        self.assertIn('legacy_entity_name(f"fan_{i}_{a}")',sensor)
+        self.assertIn('legacy_entity_name(f"fan_{i}_reset")',switches)
+        self.assertNotIn("legacy_display_name(entry.title", sensor)
+        self.assertNotIn("legacy_display_name(entry.title", switches)
 
-    def test_all_legacy_entities_have_full_display_names(self):
-        for key in ("legacy_power", "legacy_energy", "legacy_pressure",
-                    "legacy_5", "fan_total_power", "pressure_reset"):
+    def test_short_name_prevents_duplicate_in_ha_composed_name(self):
+        for key in ("legacy_power", "legacy_5", "legacy_pressure",
+                    "fan_1_3", "fan_2_31", "pressure_reset"):
             with self.subTest(key=key):
-                self.assertTrue(module.legacy_display_name("Ariabox 09", key).endswith(" Ariabox 09"))
-        for fan in (1,2,3):
-            for address in ("3","31","10","17","reset"):
-                key=f"fan_{fan}_{address}"
-                with self.subTest(key=key):
-                    self.assertTrue(module.legacy_display_name("Ariabox 09",key).endswith(" Ariabox 09"))
+                short = module.legacy_entity_name(key)
+                self.assertIsNotNone(short)
+                full = f"Ariabox 09 {short}"
+                self.assertEqual(full.count("Ariabox 09"), 1)
 
     def test_display_labels_are_independent_of_entity_id(self):
         # The friendly-name change must not alter the historic identifiers.

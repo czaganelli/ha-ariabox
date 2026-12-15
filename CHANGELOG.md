@@ -2,6 +2,15 @@
 
 Storico cumulativo delle release pubblicate, dalla più recente. Le funzionalità pianificate non sono considerate pubblicate. Aggiornare questo stesso file a ogni release.
 
+## 0.5.20 — 2026-12-15
+
+- **Correzione doppio friendly name nelle Ariabox Legacy:** Home Assistant 2026.4+ compone automaticamente `friendly_name` con il nome dispositivo davanti. La 0.5.19 forniva già «Temperatura Ariabox 09», provocando «Ariabox 09 Temperatura Ariabox 09»; il driver torna a fornire soltanto «Temperatura» e Home Assistant mostra «Ariabox 09 Temperatura».
+- La composizione predefinita di Home Assistant non consente di invertire il prefisso mantenendo intatta l'associazione al dispositivo. L'`entity_id` rimane `sensor.temperatura_ariabox_09`.
+- Nessuna modifica a `unique_id`, registro entità, Recorder, funzioni Modbus, card e scheduler. Nomi manualmente personalizzati possono prevalere.
+- Test di regressione per l'assenza del doppio prefisso.
+
+[Release](https://github.com/czaganelli/ha-ariabox/releases/tag/0.5.20)
+
 ## 0.5.19 — 2026-12-15
 
 - **Friendly name Legacy (Ariabox 09 e altre unità Legacy):** sensori e switch usano il nome esplicito completo «Temperatura Ariabox 09», «Pressione Ariabox 09», «Consumo Ariabox 09», «Ventola 1 Ariabox 09» ecc. La modalità `has_entity_name=False` richiesta dagli `entity_id` storici non aggiunge automaticamente il nome dispositivo: corretto l'accoppiamento fra queste proprietà.

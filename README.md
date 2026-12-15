@@ -1,6 +1,6 @@
 # Ariabox Modbus
 
-Integrazione personalizzata per Home Assistant per monitorare e controllare le unità Ariabox tramite Modbus TCP. Release pubblicata: **0.5.19**. Connessione Modbus condivisa obbligatoria.
+Integrazione personalizzata per Home Assistant per monitorare e controllare le unità Ariabox tramite Modbus TCP. Release pubblicata: **0.5.20**. Connessione Modbus condivisa obbligatoria.
 
 ## Funzionalità
 - Driver attuale e Legacy selezionabili nella configurazione grafica.
@@ -15,19 +15,23 @@ Integrazione personalizzata per Home Assistant per monitorare e controllare le u
 - Driver Legacy: nessun sensore relativo al secondo compressore, anche se presente in configurazioni storiche.
 - **0.5.18:** ritirato il driver generico `extra_modbus`; utilizzare l'integrazione ufficiale Home Assistant Modbus per i dispositivi generici.
 
-## Friendly name delle unità Legacy — 0.5.19
+## Friendly name delle unità Legacy — 0.5.20
 
-I sensori e gli switch Legacy ricevono un nome predefinito completo,
-ad esempio `Temperatura Ariabox 09`, `Pressione Ariabox 09`,
-`Consumo istantaneo Ariabox 09`, `Ventola 1 Ariabox 09`,
-`Consumo Ventola 1 Ariabox 09`. Le altre entità Legacy seguono
-lo stesso criterio «Misura Ariabox XX».
+Home Assistant 2026.4+ antepone automaticamente il nome dispositivo
+ai friendly name. Il driver Legacy ora fornisce solo il nome della misura,
+ad esempio «Temperatura», «Pressione», «Consumo istantaneo», «Ventola 1».
+Home Assistant visualizza quindi **«Ariabox 09 Temperatura»**,
+**«Ariabox 09 Pressione»** ecc., senza duplicare «Ariabox 09».
 
-Questo corregge i friendly name, **non** gli identificativi delle entità:
-`sensor.temperatura_ariabox_09` e tutti gli altri `entity_id` storici
-rimangono invariati. Home Assistant può mantenere eventuali nomi
-personalizzati dall'utente nel registro entità: tali nomi non vengono
-sovrascritti automaticamente dalla versione 0.5.19.
+Il driver non può imporre l'ordine storico «Temperatura Ariabox 09»
+tramite il normale sistema di composizione del nome, mantenendo
+l'associazione tra entità e dispositivo. Gli `entity_id` storici
+continuano ad avere quell'ordine, ad esempio
+`sensor.temperatura_ariabox_09`.
+
+Non vengono modificate le configurazioni, gli ID delle entità, lo storico
+o gli eventuali nomi personalizzati manualmente nel registro.
+
 
 ## Ripristino automatico delle entità Legacy — 0.5.9
 
