@@ -1,6 +1,6 @@
 # Ariabox Modbus
 
-Integrazione personalizzata per Home Assistant per monitorare e controllare le unità Ariabox tramite Modbus TCP. Release pubblicata: **0.5.16**; sviluppo sperimentale 0.5.17 non pubblicato, PyModbus 3.13.1.
+Integrazione personalizzata per Home Assistant per monitorare e controllare le unità Ariabox tramite Modbus TCP. Release pubblicata: **0.5.17** (modalità condivisa sperimentale), PyModbus 3.13.1.
 
 ## Funzionalità
 - Driver attuale e Legacy selezionabili nella configurazione grafica.
@@ -295,7 +295,7 @@ garantisce il recupero di dispositivi assenti o di altri problemi
 fisici/seriali. Rimangono invariati `unique_id`, `entity_id`,
 statistiche Recorder, nomi, scale, mapping e il driver Legacy.
 
-## Connessione Modbus condivisa dei climatizzatori — 0.5.17 in sviluppo
+## Connessione Modbus condivisa dei climatizzatori — 0.5.17
 
 In `Riconfigura`, per le Ariabox attuali e Legacy, `shared_connection: true`
 abilita il gestore Modbus di Home Assistant 2026.9+, tramite `async_get_unit`.
