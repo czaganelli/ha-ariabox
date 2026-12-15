@@ -1,37 +1,25 @@
-from homeassistant import config_entries
 from homeassistant.const import EVENT_HOMEASSISTANT_STARTED
 from homeassistant.core import CoreState, callback
-from .yaml_config import CONFIG_SCHEMA
-from .extra_modbus import ExtraModbusCoordinator
 from .const import DOMAIN, SECOND_SENSORS
 from homeassistant.helpers import entity_registry as er, device_registry as dr
 from .coordinator import AriaboxCoordinator
 from .legacy_migration import migrate_legacy_entities
+from homeassistant.exceptions import ConfigEntryError
 
 async def async_setup(hass, config):
-    """Import additional Modbus gateways from configuration.yaml."""
-    for gateway in config.get(DOMAIN, {}).get("extra_modbus", []):
-        await hass.config_entries.flow.async_init(
-            DOMAIN,
-            context={"source": config_entries.SOURCE_IMPORT},
-            data={**gateway, "model": "extra"},
-        )
+    """Native Ariabox climate models use the shared HA Modbus manager."""
     return True
 
 
 async def async_setup_entry(hass,entry):
     if entry.data.get("model") == "extra":
-        coordinator = ExtraModbusCoordinator(hass, entry)
-        try:
-            await coordinator.async_config_entry_first_refresh()
-        except Exception:
-            coordinator.close()
-            raise
-        hass.data.setdefault(DOMAIN, {})[entry.entry_id] = coordinator
-        await hass.config_entries.async_forward_entry_setups(
-            entry, ["sensor", "binary_sensor", "switch"]
+        # Never destroy registered sensors or recorder history automatically.
+        # The removed YAML extra_modbus gateway must be deleted explicitly
+        # through Home Assistant's device/integration settings.
+        raise ConfigEntryError(
+            "extra_modbus has been retired. Remove this legacy gateway "
+            "config entry manually after checking its historical entities."
         )
-        return True
 
     coordinator=AriaboxCoordinator(hass,entry)
     try:
@@ -82,7 +70,7 @@ async def async_unload_entry(hass,entry):
     )
     if unsubscribe is not None:
         unsubscribe()
-    platforms = (["sensor", "binary_sensor", "switch"] if entry.data.get("model") == "extra" else ["sensor", "climate", "switch"])
+    platforms = ["sensor", "climate", "switch"]
     if await hass.config_entries.async_unload_platforms(entry, platforms):
         hass.data[DOMAIN].pop(entry.entry_id).close()
         return True

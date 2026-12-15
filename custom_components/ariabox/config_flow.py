@@ -1,7 +1,6 @@
 import voluptuous as vol
 from homeassistant import config_entries
 from homeassistant.helpers import selector
-from pymodbus.client import AsyncModbusTcpClient
 from .const import DOMAIN
 from modbus_connection import ModbusTcpParams
 from homeassistant.components.modbus import async_get_temporary_unit
@@ -32,7 +31,6 @@ def schema(data):
         vol.Required("interval", default=data.get("interval",30)): number_box(5, 3600),
         vol.Required("timeout", default=data.get("timeout",3)): number_box(1, 30),
         vol.Required("retries", default=data.get("retries",0)): number_box(0, 3),
-        vol.Required("shared_connection",default=data.get("shared_connection",False)): bool,
         vol.Required("fan_count", default=str(data.get("fan_count",3 if legacy else 0))): selector.SelectSelector(selector.SelectSelectorConfig(
             options=["2","3"] if legacy else ["0", "1", "2", "3"], mode=selector.SelectSelectorMode.DROPDOWN,
         )),
@@ -65,16 +63,11 @@ async def validate(data,hass,exclude=None):
     if len(set(ids))!=len(ids):return "duplicate_slave"
     key=(data["host"].lower(),data["port"])
     for e in hass.config_entries.async_entries(DOMAIN):
+        if e.data.get("model") == "extra":
+            # Retired extra_modbus entries must not block native Ariabox units.
+            continue
         if e.entry_id!=exclude and (e.data["host"].lower(),e.data["port"])==key and set(ids)&set(slave_ids(e.data)):return "duplicate_slave"
-    if data.get("shared_connection",False):
-        return await probe_shared(data,hass)
-    gateway=hass.data.get("ariabox_gateways",{}).get(key)
-    if gateway:
-        async with gateway.lock:
-            return await probe(data,gateway.client)
-    client=AsyncModbusTcpClient(data["host"],port=data["port"],timeout=data.get('timeout',3),retries=data.get('retries',0))
-    try:return await probe(data,client)
-    finally:client.close()
+    return await probe_shared(data,hass)
 
 async def probe_shared(data,hass):
     """Validate using a temporary unit on HA's managed Modbus connection."""
@@ -107,40 +100,8 @@ async def probe_shared(data,hass):
     return None
 
 
-async def probe(data,client):
-    try:
-        if not client.connected and not await client.connect():
-            return "cannot_connect"
-        response=await (client.read_holding_registers(5,count=1,device_id=data["slave"]) if data.get("model")=="legacy" else client.read_input_registers(30006,count=1,device_id=data["slave"]))
-        if response.isError() or not response.registers:
-            return "cannot_read"
-        if data.get("model")!="legacy":
-            mode=data.get("second_compressor_mode","auto")
-            if mode=="auto":
-                try:
-                    capacity=await client.read_input_registers(30004,count=1,device_id=data["slave"])
-                    if capacity.isError() or not capacity.registers or not 0<capacity.registers[0]<65535:
-                        raise ValueError("Invalid capacity")
-                    data["second_compressor"]=capacity.registers[0]>=200
-                except Exception:
-                    if "second_compressor" not in data:
-                        return "cannot_read"
-            else:
-                data["second_compressor"]=mode=="yes"
-    except Exception:
-        return "cannot_connect"
-    return None
-
 class AriaboxConfigFlow(config_entries.ConfigFlow, domain=DOMAIN):
     VERSION=1
-
-    async def async_step_import(self, import_data):
-        """Create/update a YAML-defined Modbus gateway without probing Ariabox registers."""
-        data = {**import_data, "model": "extra"}
-        uid = f"extra:{data['host'].lower()}:{data['port']}"
-        await self.async_set_unique_id(uid)
-        self._abort_if_unique_id_configured(updates=data, reload_on_update=True)
-        return self.async_create_entry(title=data.get("name") or f"Modbus {data['host']}", data=data)
 
     def _prepare_input(self, user_input, defaults):
         data = normalize({**defaults, **user_input})
@@ -172,8 +133,6 @@ class AriaboxConfigFlow(config_entries.ConfigFlow, domain=DOMAIN):
 
     async def async_step_reconfigure(self,user_input=None):
         entry=self._get_reconfigure_entry()
-        if entry.data.get("model") == "extra":
-            return self.async_abort(reason="not_supported")
         errors={}
         if user_input is not None:
             user_input, missing = self._prepare_input(user_input, getattr(self, "_reconfigure_draft", entry.data))

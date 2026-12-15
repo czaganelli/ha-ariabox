@@ -2,41 +2,20 @@ import asyncio
 import time
 import logging
 from datetime import timedelta
-from pymodbus.client import AsyncModbusTcpClient
 from homeassistant.helpers.update_coordinator import DataUpdateCoordinator, UpdateFailed
 from .const import SENSORS
 from .write_confirmation import ConfirmationFailed, confirm_register
 from .fan_read_retry import read_fan_speed_once_more
-from .rs485_pacing import LegacyRequestPacer
 from .shared_modbus import make_shared_client
-
-class Gateway:
-    def __init__(self,data):
-        self.client=AsyncModbusTcpClient(data["host"],port=data["port"],timeout=data.get("timeout",3),retries=data.get("retries",0))
-        self.lock=asyncio.Lock()
-        self.users=0
-        # Shared between integrations using this exact TCP endpoint.
-        self.legacy_pacer=LegacyRequestPacer()
 
 class AriaboxCoordinator(DataUpdateCoordinator):
     def __init__(self,hass,entry):
         super().__init__(hass,logging.getLogger(__name__),name=entry.title,
                          update_interval=timedelta(seconds=entry.data["interval"]))
-        self.shared_connection=bool(entry.data.get("shared_connection",False))
-        self.gateway_key=(entry.data["host"].lower(),entry.data["port"])
-        if self.shared_connection:
-            # HA's Modbus manager owns this endpoint and its serialization.
-            self.gateway=None
-            self.pool=None
-            self.client=make_shared_client(hass,entry)
-        else:
-            self.pool=hass.data.setdefault("ariabox_gateways",{})
-            if self.gateway_key not in self.pool:self.pool[self.gateway_key]=Gateway(entry.data)
-            self.gateway=self.pool[self.gateway_key]
-            self.gateway.users+=1
-            self.client=self.gateway.client
+        # Always use the Home Assistant shared Modbus manager.
+        # Old config entries may still contain shared_connection: false.
+        self.client=make_shared_client(hass,entry)
         self.legacy=entry.data.get("model","current")=="legacy"
-        self.rs485_gap_ms=int(entry.data.get("rs485_gap_ms",150)) if self.legacy else 0
         self.read_failures={}
         self.pressure=entry.data.get("pressure_slave",4)
         self.meter=entry.data.get("meter_slave",5)
@@ -44,34 +23,22 @@ class AriaboxCoordinator(DataUpdateCoordinator):
         self.energy_time=0
         self.slave=entry.data["slave"]
         self.second=not self.legacy and entry.data.get("second_compressor",False)
-        self.lock=asyncio.Lock() if self.shared_connection else self.gateway.lock
+        self.lock=asyncio.Lock()
         self.fans=[entry.data.get(f"fan_slave_{i}",10+i) for i in range(1,entry.data.get("fan_count",0)+1)]
         self.alarm_cache={}
         self.alarm_time=0
 
     def close(self):
-        if self.shared_connection:
-            # HA's manager releases units with the owning config entry.
-            return
-        self.gateway.users-=1
-        if not self.gateway.users:
-            self.client.close()
-            self.pool.pop(self.gateway_key,None)
+        # The shared Modbus unit is held by Home Assistant's config entry.
+        # Home Assistant releases it when the entry unloads.
+        pass
 
     async def connect(self):
         if not self.client.connected and not await self.client.connect():
             raise UpdateFailed("Connessione Modbus non disponibile")
 
     async def _request(self, method, *args, **kwargs):
-        """Apply inter-request pacing only to Legacy operations.
-
-        Call under the gateway's shared lock. Requests complete (or time out)
-        before the cooldown starts; do not pipeline RS485 TCP transactions.
-        """
-        if self.legacy and not self.shared_connection:
-            return await self.gateway.legacy_pacer.run(
-                lambda: method(*args, **kwargs), self.rs485_gap_ms
-            )
+        """Delegate Modbus traffic to the Home Assistant shared connection."""
         return await method(*args, **kwargs)
 
     def _record_read_failure(self, slave, address, operation, exc):

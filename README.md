@@ -1,6 +1,6 @@
 # Ariabox Modbus
 
-Integrazione personalizzata per Home Assistant per monitorare e controllare le unità Ariabox tramite Modbus TCP. Release pubblicata: **0.5.17** (modalità condivisa sperimentale), PyModbus 3.13.1.
+Integrazione personalizzata per Home Assistant per monitorare e controllare le unità Ariabox tramite Modbus TCP. Release pubblicata: **0.5.18**. Connessione Modbus condivisa obbligatoria., PyModbus 3.13.1.
 
 ## Funzionalità
 - Driver attuale e Legacy selezionabili nella configurazione grafica.
@@ -9,11 +9,11 @@ Integrazione personalizzata per Home Assistant per monitorare e controllare le u
 - Secondo compressore opzionale: rilevamento automatico (registro input 30004, soglia 200) oppure scelta manuale.
 - Monitoraggio ventole configurabili, giri, consumi, allarmi e reset; nessun comando diretto di velocità dei motori aggiuntivi.
 - Driver Legacy: temperatura, pressione aria, reset pressione, potenza ed energia, due o tre ventole. Registro ore escluso.
-- Connessione TCP e lock condivisi fra macchine con stesso host e porta; controllo collisioni slave.
+- Connessione Modbus ufficiale condivisa da Home Assistant per modello attuale e Legacy; controllo collisioni slave.
 - Test di lettura durante configurazione, senza scritture; riconfigurazione della stessa config entry.
 - **Legacy 0.5.6:** entity ID corretti nel formato `sensor.pressione_ariabox_09` (non `sensor.ariabox_09_pressione`) per tutte le entità sensor/switch; correzione automatica degli ID sbagliati generati dal driver, preservando gli ID personalizzati.
 - Driver Legacy: nessun sensore relativo al secondo compressore, anche se presente in configurazioni storiche.
-- **0.5.5:** Gateway Modbus TCP generici da `configuration.yaml`, con sensori numerici, sensori binari e switch, letture a intervalli configurabili e TCP/lock condivisi quando coincidono host e porta.
+- **0.5.18:** ritirato il driver generico `extra_modbus`; utilizzare l'integrazione ufficiale Home Assistant Modbus per i dispositivi generici.
 
 ## Ripristino automatico delle entità Legacy — 0.5.9
 
@@ -295,26 +295,33 @@ garantisce il recupero di dispositivi assenti o di altri problemi
 fisici/seriali. Rimangono invariati `unique_id`, `entity_id`,
 statistiche Recorder, nomi, scale, mapping e il driver Legacy.
 
-## Connessione Modbus condivisa dei climatizzatori — 0.5.17
+## Connessione Modbus — obbligatoria da 0.5.18
 
-In `Riconfigura`, per le Ariabox attuali e Legacy, `shared_connection: true`
-abilita il gestore Modbus di Home Assistant 2026.9+, tramite `async_get_unit`.
-È **disattivato per impostazione predefinita**, pertanto la 0.5.16 e le
-config entry esistenti non vengono migrate automaticamente. Provare su un
-solo gateway per volta; evitare di tenere contemporaneamente modalità
-condivisa e autonoma su due config entry che puntano allo stesso
-`host:port`.
+I climatizzatori Ariabox attuali e Legacy utilizzano esclusivamente il
+**gestore condiviso Modbus ufficiale** di Home Assistant 2026.9+ tramite
+`async_get_unit`. Non occorre più selezionare `shared_connection`:
+è attivo per tutte le configurazioni, comprese quelle che in passato
+avevano `shared_connection: false`.
 
-Il driver mantiene FC16 per scritture climate, conferma di 10 s per
-Legacy e tutti gli entity ID. La connessione è di proprietà del gestore
-di Home Assistant. `rs485_gap_ms` su Legacy diventa
-`ModbusUnit.set_message_spacing`, mentre `timeout` usa
-`ModbusUnit.require_timeout`. Il parametro PyModbus `retries` non
-è utilizzato in modalità condivisa e le regole del gestore ufficiale
-possono differire dal vecchio driver.
+I registri, gli `entity_id`, gli `unique_id`, la compatibilità della
+card e dello scheduler, le unità di misura e lo storico non vengono
+modificati. La conferma dei comandi Legacy resta a 10 s; si continua
+a usare FC16 per la scrittura climate. Home Assistant gestisce
+connessione, riconnessione, coda delle richieste e il tempo tra messaggi
+Legacy mediante `rs485_gap_ms`.
 
-`extra_modbus` resta invariato. Si tratta di una prova sperimentale,
-non ancora validata su hardware Ariabox.
+**Rimozione di extra_modbus**: il supporto per `ariabox: extra_modbus:`
+è stato ritirato. Prima di aggiornare, fare backup e rimuovere questa
+sezione da `configuration.yaml`, poi verificare e rimuovere
+manualmente le relative vecchie voci `Quadro produzione` e gli altri
+gateway `extra` dall'integrazione Ariabox. Il driver non cancella
+automaticamente entità, `entity_id` o statistiche recorder; le vecchie
+config entry `extra` rimaste generano un avviso di configurazione.
+
+Per i sensori generici, usare le integrazioni ufficiali Modbus e le
+relative piattaforme, con attenzione agli identificativi e allo
+storico: non c'è una migrazione automatica.
+
 
 ## Installazione
 Aggiungere https://github.com/czaganelli/ha-ariabox come repository personalizzato di tipo Integrazione nel gestore delle integrazioni personalizzate (HACS/Marketplace, secondo la versione installata). Installare, riavviare Home Assistant e aggiungere Ariabox Modbus da Impostazioni > Dispositivi e servizi.
@@ -323,73 +330,6 @@ Aggiungere https://github.com/czaganelli/ha-ariabox come repository personalizza
 Creare una voce per ogni macchina. Impostare nome, IP, porta (tipicamente 8899), slave, intervallo, modello e periferiche presenti. Per macchine sullo stesso gateway usare indirizzi slave distinti. Timeout e retries della prima connessione sono condivisi; le letture sono serializzate per ciclo.
 
 Per modificare una macchina usare Riconfigura. Prima della migrazione Legacy effettuare un backup, disattivare il vecchio YAML sul gateway e verificare gli ID delle entità e le automazioni. Non cancellare indiscriminatamente le config entry esistenti.
-
-## Esempio pratico: periferiche Modbus generiche (0.5.5)
-
-Con questo esempio si aggiungono un **sensore di temperatura**, un **contatore di energia a 32 bit**, un **sensore di allarme** e uno **switch** allo stesso gateway Modbus TCP. I dispositivi possono utilizzare slave diversi.
-
-Aggiungere in `configuration.yaml`, controllare la configurazione e riavviare Home Assistant:
-
-```yaml
-ariabox:
-  extra_modbus:
-    - name: Quadro produzione
-      host: 192.168.1.30
-      port: 8899
-      slave: 6
-      scan_interval: 30
-      sensors:
-        - id: temperatura_mandata
-          name: Temperatura mandata
-          slave: 6
-          address: 5
-          register: holding
-          data_type: int16
-          scale: 0.1
-          precision: 1
-          unit_of_measurement: "°C"
-          device_class: temperature
-          state_class: measurement
-
-        - id: energia_totale
-          name: Energia totale
-          slave: 5
-          address: 50780
-          register: holding
-          data_type: int32
-          word_order: big
-          scale: 1
-          unit_of_measurement: kWh
-          device_class: energy
-          state_class: total_increasing
-          scan_interval: 60
-
-      binary_sensors:
-        - id: allarme_generale
-          name: Allarme generale
-          slave: 6
-          address: 10
-          register: discrete
-          on_value: 1
-
-      # Abilitare solo dopo aver verificato il registro di comando.
-      # switches:
-      #   - id: abilitazione
-      #     name: Abilitazione
-      #     slave: 6
-      #     address: 0
-      #     register: coil
-      #     on_value: 1
-      #     off_value: 0
-```
-
-**Attenzione:** gli indirizzi sono **esempi**, non una mappa valida per ogni dispositivo. Sostituire IP, slave, registri e fattori di scala con quelli del manuale del proprio hardware. Gli indirizzi nel file sono *zero-based* (come nelle API PyModbus). Lo switch è intenzionalmente commentato per evitare scritture involontarie durante il primo collaudo.
-
-La stessa configurazione funziona anche senza macchine Ariabox native. Se host e porta coincidono con una Ariabox già configurata, le letture utilizzano la connessione e il lock TCP condivisi. È possibile aggiungere altri gateway con un nuovo elemento sotto `extra_modbus:`, e più entità sotto ogni gateway.
-
-Le entità aggiuntive hanno ID univoci basati su host, porta, categoria e `id`; modificare questi valori può generare nuove entità. Le configurazioni grafiche e gli ID delle Ariabox già esistenti non vengono modificati.
-
-Per i tipi di registro, la lettura `float32`, l'ordine dei registri, gli intervalli e le precauzioni di scrittura consultare il [manuale Modbus generico](docs/extra_modbus.md).
 
 ## Logo automatico per tema
 
@@ -402,7 +342,7 @@ Su Home Assistant **2026.3 o successivo** i file locali `brand/icon.png`, `brand
 - [Smart Scheduler](https://github.com/czaganelli/ha-ariabox-smart-scheduler): gestione coordinata per reparto.
 
 ## Limiti e collaudo
-Le funzionalità pubblicate sono state provate dall'utente su più impianti Home Assistant reali. Verificare registri, reset e compatibilità dashboard prima dell'uso operativo. Le periferiche YAML generiche della 0.5.5 attendono il collaudo sui diversi impianti. Il logo automatico chiaro/scuro è incluso nella 0.5.6. Non sostituisce le protezioni hardware.
+Le funzionalità pubblicate sono state provate dall'utente su più impianti Home Assistant reali. Verificare registri, reset e compatibilità dashboard prima dell'uso operativo. Il logo automatico chiaro/scuro è incluso nella 0.5.6. Non sostituisce le protezioni hardware.
 
 [Storico delle modifiche](CHANGELOG.md).
 

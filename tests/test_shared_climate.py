@@ -72,16 +72,26 @@ class SharedClimateTests(unittest.IsolatedAsyncioTestCase):
         with self.assertRaises(KeyError):
             await client.read_input_registers(5,count=1,device_id=1)
 
-    def test_only_opt_in_uses_new_mode(self):
+    def test_climate_always_uses_shared_manager(self):
         source=(PATH.parent/"coordinator.py").read_text(encoding="utf-8")
-        self.assertIn('self.shared_connection=bool(entry.data.get("shared_connection",False))',source)
         self.assertIn("self.client=make_shared_client(hass,entry)",source)
-        self.assertIn("if self.legacy and not self.shared_connection:",source)
+        self.assertNotIn("AsyncModbusTcpClient",source)
+        self.assertNotIn("shared_connection",source)
+        self.assertNotIn("ariabox_gateways",source)
 
-    def test_config_uses_temporary_unit_for_shared_probe(self):
+    def test_native_config_uses_temporary_unit(self):
         source=(PATH.parent/"config_flow.py").read_text(encoding="utf-8")
         self.assertIn("async_get_temporary_unit(",source)
-        self.assertIn('vol.Required("shared_connection"',source)
+        self.assertNotIn("AsyncModbusTcpClient",source)
+        self.assertNotIn('vol.Required("shared_connection"',source)
+
+    def test_extra_driver_not_loaded(self):
+        source=(PATH.parent/"__init__.py").read_text(encoding="utf-8")
+        self.assertNotIn("ExtraModbusCoordinator",source)
+        self.assertNotIn("SOURCE_IMPORT",source)
+        self.assertIn('if entry.data.get("model") == "extra":',source)
+
+
 
 
 if __name__=="__main__":

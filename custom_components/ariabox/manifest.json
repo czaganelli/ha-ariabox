@@ -1,12 +1,11 @@
 {
   "domain": "ariabox",
   "name": "Ariabox Modbus",
-  "version": "0.5.17",
+  "version": "0.5.18",
   "config_flow": true,
   "documentation": "https://www.home-assistant.io/integrations/modbus/",
   "iot_class": "local_polling",
-  "requirements": [
-    "pymodbus==3.13.1"
-  ],
+  "dependencies": ["modbus"],
+  "requirements": [],
   "codeowners": []
 }

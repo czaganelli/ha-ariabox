@@ -2,6 +2,17 @@
 
 Storico cumulativo delle release pubblicate, dalla più recente. Le funzionalità pianificate non sono considerate pubblicate. Aggiornare questo stesso file a ogni release.
 
+## 0.5.18 — 2026-12-15
+
+- **Connessione Home Assistant condivisa obbligatoria** per tutti i climatizzatori Ariabox attuali e Legacy: eliminata la selezione `shared_connection` e rimossi i client Modbus TCP autonomi e il relativo pool `ariabox_gateways`.
+- Config entry esistenti: il valore storico `shared_connection: false` viene ignorato. Restano invariati identificativi delle entità, registri, valori, conversioni, conferma delle scritture Legacy e configurazione del secondo compressore.
+- Il gestore ufficiale `async_get_unit` amministra connessione, serializzazione, riconnessione e spacing Legacy. Il flusso di riconfigurazione usa esclusivamente `async_get_temporary_unit`.
+- **Rimosso `extra_modbus`** (validazione YAML, modelli di sensori/switch, diagnostica e documentazione operativa). Le vecchie config entry `extra` non vengono eliminate automaticamente per salvaguardare ID e storico: bisogna rimuoverle manualmente da Home Assistant, dopo aver rimosso la relativa sezione YAML.
+- Eliminato l'uso diretto di PyModbus dalla integrazione; dipendenza dal dominio Modbus ufficiale. Test statici e di compatibilità aggiornati.
+- Nessuna modifica ad Ariabox Card e Smart Scheduler. La modalità di ventilazione Legacy richiede ancora verifica funzionale sul campo.
+
+[Release](https://github.com/czaganelli/ha-ariabox/releases/tag/0.5.18)
+
 ## 0.5.17 — 2026-12-15
 
 - **Climatizzatori Ariabox modello attuale e Legacy:** modalità sperimentale `shared_connection` nella configurazione grafica (default disattivata). Quando attiva, `async_get_unit` usa il gestore Modbus ufficiale di Home Assistant 2026.9+ con `ModbusTcpParams`.
