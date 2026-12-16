@@ -1,4 +1,4 @@
-from homeassistant.components.sensor import SensorEntity
+from homeassistant.components.sensor import SensorEntity, SensorDeviceClass
 from .entity import AriaboxEntity
 from .legacy_names import legacy_entity_name
 from .const import DOMAIN,SENSORS,SECOND_SENSORS
@@ -8,7 +8,10 @@ async def async_setup_entry(hass,entry,async_add_entities):
     if c.legacy:
         async_add_entities([LegacySensor(c,entry,*s) for s in [("power","Consumo istantaneo","kW","power",.01,"measurement"),("energy","Consumo","kWh","energy",1,"total_increasing"),("pressure","Pressione","Pa","pressure",1,"measurement"),(5,"Temperatura","°C","temperature",.1,"measurement")]])
     else:
-        async_add_entities([AriaboxSensor(hass.data[DOMAIN][entry.entry_id],entry,s) for s in SENSORS + (SECOND_SENSORS if entry.data.get("second_compressor",False) else [])])
+        async_add_entities(
+            [AriaboxSensor(c,entry,s) for s in SENSORS + (SECOND_SENSORS if entry.data.get("second_compressor",False) else [])]
+            + [LastDefrostSensor(c,entry)]
+        )
 
     c=hass.data[DOMAIN][entry.entry_id]
     if c.fans:
@@ -33,6 +36,20 @@ class AriaboxSensor(AriaboxEntity,SensorEntity):
         if v is None:return None
         if self.signed and v>=32768:v-=65536
         return round(v*self.scale,1) if self.scale!=1 else v
+
+class LastDefrostSensor(AriaboxEntity,SensorEntity):
+    """Timestamp of the last observed 0→1 defrost transition."""
+
+    _attr_name="Ultimo sbrinamento"
+    _attr_device_class=SensorDeviceClass.TIMESTAMP
+
+    def __init__(self,c,entry):
+        super().__init__(c,entry,"last_defrost")
+
+    @property
+    def native_value(self):
+        return self.coordinator.last_defrost
+
 
 class FanSensor(AriaboxEntity,SensorEntity):
     def __init__(self,c,entry,i,a,n,u,d):

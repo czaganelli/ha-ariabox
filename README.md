@@ -1,6 +1,23 @@
 # Ariabox Modbus
 
-Integrazione personalizzata per Home Assistant per monitorare e controllare le unità Ariabox tramite Modbus TCP. Release pubblicata: **0.5.20**. Connessione Modbus condivisa obbligatoria.
+Integrazione personalizzata per Home Assistant per monitorare e controllare le unità Ariabox tramite Modbus TCP. Release pubblicata: **0.5.21**. Connessione Modbus condivisa obbligatoria.
+
+## Ultimo sbrinamento — 0.5.21
+
+Sulle Ariabox **attuali** (non Legacy) il driver espone il nuovo sensore
+`sensor.<unità>_ultimo_sbrinamento`, con `device_class: timestamp`.
+Il valore rappresenta **l'ultima transizione osservata da 0 a 1**
+del registro Modbus **32018**, non un timestamp fornito direttamente
+dalla centralina. Il valore viene salvato nel sistema di archiviazione
+Home Assistant e ripristinato dopo i riavvii.
+
+Al primo avvio, se la macchina è già in sbrinamento e non c'è ancora
+uno storico, viene riportato il momento della prima osservazione,
+non necessariamente quello esatto d'inizio. Se uno sbrinamento
+inizia e termina interamente tra due letture, può non essere rilevato.
+Fino al primo evento osservato, il sensore non ha un valore.
+La Ariabox Card 1.2.19 presenta lo stato 0/1 come No/Sì e
+visualizza l'ultima data e ora, quando disponibili.
 
 ## Funzionalità
 - Driver attuale e Legacy selezionabili nella configurazione grafica.

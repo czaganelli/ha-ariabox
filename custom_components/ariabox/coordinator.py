@@ -2,6 +2,9 @@ import asyncio
 import time
 import logging
 from datetime import timedelta
+from homeassistant.helpers.storage import Store
+from homeassistant.util import dt as dt_util
+from .defrost_tracking import observe_defrost
 from homeassistant.helpers.update_coordinator import DataUpdateCoordinator, UpdateFailed
 from .const import SENSORS
 from .write_confirmation import ConfirmationFailed, confirm_register
@@ -27,6 +30,17 @@ class AriaboxCoordinator(DataUpdateCoordinator):
         self.fans=[entry.data.get(f"fan_slave_{i}",10+i) for i in range(1,entry.data.get("fan_count",0)+1)]
         self.alarm_cache={}
         self.alarm_time=0
+        self.defrost_store=None if self.legacy else Store(hass,1,f'ariabox.{entry.entry_id}.defrost')
+        self.last_defrost=None
+        self.defrost_active=None
+
+    async def async_load_defrost(self):
+        """Restore the last observed defrost start after Home Assistant restarts."""
+        if self.defrost_store is None:return
+        saved=await self.defrost_store.async_load() or {}
+        timestamp=saved.get('last') if isinstance(saved,dict) else None
+        if isinstance(timestamp,str):
+            self.last_defrost=dt_util.parse_datetime(timestamp)
 
     def close(self):
         # The shared Modbus unit is held by Home Assistant's config entry.
@@ -84,6 +98,15 @@ class AriaboxCoordinator(DataUpdateCoordinator):
                     result.update({start+i:v for i,v in enumerate(values)})
                 except Exception as exc:
                     self.logger.debug("Lettura %s fallita: %s",start,exc)
+            if not self.legacy and 32018 in result:
+                self.defrost_active,observed,changed=observe_defrost(
+                    self.defrost_active,result[32018],self.last_defrost,dt_util.utcnow()
+                )
+                if changed:
+                    self.last_defrost=observed
+                    self.defrost_store.async_delay_save(
+                        lambda:{'last':self.last_defrost.isoformat()}, 1
+                    )
             if self.legacy:
                 try:
                     result["pressure"]=(await self.read(1,1,True,self.pressure))[0]

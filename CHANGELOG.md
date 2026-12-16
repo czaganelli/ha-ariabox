@@ -2,6 +2,15 @@
 
 Storico cumulativo delle release pubblicate, dalla più recente. Le funzionalità pianificate non sono considerate pubblicate. Aggiornare questo stesso file a ogni release.
 
+## 0.5.21 — 2026-12-16
+
+- Aggiunto sensore timestamp **Ultimo sbrinamento** sulle Ariabox attuali. Rileva l'ultima transizione osservata 0→1 del registro input 32018 e mantiene la data/ora dopo il riavvio tramite `homeassistant.helpers.storage.Store`.
+- Il registro esistente `sensor.<ariabox>_sbrinamento` resta numerico (0/1) per compatibilità con automazioni e storico; la card 1.2.19 traduce lo stato in No/Sì soltanto a video.
+- Nessun cambiamento alle entità Legacy, alle scritture Modbus, ai tempi del polling e agli ID delle entità preesistenti.
+- Il timestamp deriva dall'osservazione periodica, non dal registro della centralina: l'evento può essere perso se dura meno dell'intervallo di polling.
+
+[Release](https://github.com/czaganelli/ha-ariabox/releases/tag/0.5.21)
+
 ## 0.5.20 — 2026-12-15
 
 - **Correzione doppio friendly name nelle Ariabox Legacy:** Home Assistant 2026.4+ compone automaticamente `friendly_name` con il nome dispositivo davanti. La 0.5.19 forniva già «Temperatura Ariabox 09», provocando «Ariabox 09 Temperatura Ariabox 09»; il driver torna a fornire soltanto «Temperatura» e Home Assistant mostra «Ariabox 09 Temperatura».
