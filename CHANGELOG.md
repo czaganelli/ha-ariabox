@@ -2,6 +2,12 @@
 
 Storico cumulativo delle release pubblicate, dalla più recente. Le funzionalità pianificate non sono considerate pubblicate. Aggiornare questo stesso file a ogni release.
 
+## In preparazione — Verifica logo tema scuro
+
+- Lo script di creazione del brand convalida che `dark_icon.png` e `dark_logo.png` contengano pixel **bianchi** su trasparenza e che le versioni normali siano nere. Controllo eseguito dalla workflow di generazione immagini.
+- Documentata la differenza tra logo locale di Home Assistant e logo eventualmente recuperato tramite CDN da HACS e le verifiche di cache.
+- Non è stata pubblicata una nuova release. I file brand erano già predisposti nei colori corretti: il controllo mira a impedire regressioni e a diagnosticare l'eventuale uso dell'immagine sbagliata.
+
 ## In preparazione — Configurazione Legacy
 
 - **Creazione nuova Ariabox:** scelta del modello come primo passaggio, prima delle opzioni specifiche. Se si seleziona **Legacy**, il campo «Secondo compressore» non viene richiesto nemmeno nella prima schermata; resta disponibile per **Attuale**.
