@@ -119,7 +119,25 @@ class AriaboxConfigFlow(config_entries.ConfigFlow, domain=DOMAIN):
 
     async def async_step_user(self,user_input=None):
         errors={}
+        if user_input is None:
+            # Choose the model before showing model-specific options. When a
+            # Legacy unit is selected the second-compressor field must never
+            # appear, including in the first step of configuration.
+            return self.async_show_form(
+                step_id="user",
+                data_schema=vol.Schema({
+                    vol.Required("model",default="current"):
+                        selector.SelectSelector(selector.SelectSelectorConfig(
+                            options=["current","legacy"],
+                            mode=selector.SelectSelectorMode.DROPDOWN,
+                        ))
+                }),
+            )
         if user_input is not None:
+            if set(user_input)=={"model"}:
+                return self.async_show_form(
+                    step_id="user",data_schema=schema(user_input)
+                )
             user_input, missing = self._prepare_input(user_input, {})
             if missing:
                 return self.async_show_form(step_id="user", data_schema=schema(user_input))
