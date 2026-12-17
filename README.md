@@ -30,6 +30,25 @@ gli eventuali riferimenti YAML alle entità rinominate. Eventuali
 statistiche già registrate sotto i vecchi ID non vengono unite
 automaticamente ai nuovi identificativi.
 
+## Logo adattivo chiaro/scuro (modifica in preparazione)
+
+Il driver contiene già quattro immagini di brand, nella cartella
+`custom_components/ariabox/brand/`:
+
+- `icon.png` e `logo.png`: **neri**, con fondo trasparente, per il tema chiaro.
+- `dark_icon.png` e `dark_logo.png`: **bianchi**, con fondo trasparente, per il tema scuro.
+
+Lo script `scripts/build_brand.py` verifica ora anche il colore reale dei
+pixel visibili, così un'eventuale regressione non può generare inavvertitamente
+un logo nero per il tema scuro.
+
+Se in Home Assistant il logo rimane nero con il tema scuro, controllare
+prima la versione installata (i file di `brand/` devono essere copiati
+nell'integrazione), quindi ricaricare la pagina senza cache e riavviare
+Home Assistant. L'interfaccia **HACS** può utilizzare immagini CDN diverse
+dalle immagini locali di Home Assistant; perciò l'aspetto in HACS non
+dimostra che `dark_icon.png` locale sia errato.
+
 ## Ultimo sbrinamento — 0.5.21
 
 Sulle Ariabox **attuali** (non Legacy) il driver espone il nuovo sensore
