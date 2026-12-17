@@ -2,6 +2,12 @@
 
 Storico cumulativo delle release pubblicate, dalla più recente. Le funzionalità pianificate non sono considerate pubblicate. Aggiornare questo stesso file a ogni release.
 
+## In preparazione — Configurazione Legacy
+
+- **Creazione nuova Ariabox:** scelta del modello come primo passaggio, prima delle opzioni specifiche. Se si seleziona **Legacy**, il campo «Secondo compressore» non viene richiesto nemmeno nella prima schermata; resta disponibile per **Attuale**.
+- Riconfigurazione di macchine Legacy invariata: la selezione del secondo compressore è già nascosta per il modello Legacy.
+- Nessuna modifica alle config entry esistenti, ai sensori, agli ID, al polling o ai comandi Modbus. Predisposto su `main` senza nuova release.
+
 ## 0.5.22 — 2026-12-17
 
 - **Correzione ID Legacy doppi** (Ariabox 10 e altri dispositivi Legacy):
