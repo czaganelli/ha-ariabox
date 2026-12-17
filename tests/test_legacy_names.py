@@ -61,6 +61,29 @@ class LegacyNameTests(unittest.TestCase):
         old = module.legacy_old_ids("sensor", "ariabox_09", "fan_1_3")
         self.assertIn("sensor.ariabox_09_ventola_1_velocita", old)
 
+    def test_ha_2026_doubled_device_slug_ids_are_recognized(self):
+        for device_slug in ("ariabox_09", "ariabox_10"):
+            cases = (
+                ("sensor", "legacy_power", "consumo_istantaneo"),
+                ("sensor", "legacy_energy", "consumo"),
+                ("sensor", "legacy_pressure", "pressione"),
+                ("sensor", "legacy_5", "temperatura"),
+                ("sensor", "fan_1_3", "ventola_1"),
+                ("sensor", "fan_2_31", "consumo_ventola_2"),
+                ("switch", "pressure_reset", "reset_pressione"),
+                ("switch", "fan_3_reset", "reset_ventola_3"),
+            )
+            for domain,key,prefix in cases:
+                with self.subTest(device=device_slug,key=key):
+                    old=f"{domain}.{device_slug}_{prefix}_{device_slug}"
+                    wanted=f"{domain}.{prefix}_{device_slug}"
+                    self.assertIn(old,module.legacy_old_ids(domain,device_slug,key))
+                    self.assertEqual(module.legacy_target_id(domain,device_slug,key),wanted)
+                    self.assertNotIn(
+                        f"{domain}.custom_{prefix}_{device_slug}",
+                        module.legacy_old_ids(domain,device_slug,key)
+                    )
+
     def test_custom_ids_and_climate_are_not_matched(self):
         self.assertIsNone(module.legacy_target_id("climate", "ariabox_09", "climate"))
         self.assertEqual(module.legacy_old_ids("sensor", "ariabox_09", "climate"), ())

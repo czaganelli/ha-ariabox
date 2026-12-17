@@ -67,6 +67,8 @@ def migrate_legacy_entities(hass, config_entry, *, reclaim_orphans=False):
         if old_id not in legacy_old_ids(domain, device_slug, key):
             _LOGGER.debug("Preserving customized Legacy entity ID %s", old_id)
             continue
+        # The registry entry is matched by its unique ID above; never rename
+        # an entity merely because another device uses a similar entity ID.
 
         incumbent = registry.async_get(target_id)
         state = hass.states.get(target_id)

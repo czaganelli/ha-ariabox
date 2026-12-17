@@ -2,6 +2,27 @@
 
 Storico cumulativo delle release pubblicate, dalla più recente. Le funzionalità pianificate non sono considerate pubblicate. Aggiornare questo stesso file a ogni release.
 
+## 0.5.22 — 2026-12-17
+
+- **Correzione ID Legacy doppi** (Ariabox 10 e altri dispositivi Legacy):
+  riconosciuti automaticamente gli ID del tipo
+  `sensor.ariabox_10_consumo_istantaneo_ariabox_10`, migrati nel
+  formato storico `sensor.consumo_istantaneo_ariabox_10`.
+  La migrazione è limitata a ID generati da chiavi Legacy riconosciute
+  e si applica ai sensori, alle ventole e agli switch di reset.
+- **Sicurezza della migrazione:** conservati gli unique ID, lo storico
+  Recorder e i nomi personalizzati. Gli ID occupati non vengono
+  sovrascritti, eccetto il recupero sicuro di vecchie entità YAML
+  Modbus già dimostrate orfane.
+- **Ottimizzazione diagnostica RS485 Legacy:** contatore degli errori
+  consecutivi azzerato dopo una lettura riuscita, con log di recupero.
+  Nessuna modifica alle richieste Modbus, ai timeout, al polling
+  e alle scritture o alle loro conferme.
+- Test di regressione per Ariabox 09/10, sensori, ventole e reset.
+- Collaudo sulle macchine reali ancora necessario.
+
+[Release](https://github.com/czaganelli/ha-ariabox/releases/tag/0.5.22)
+
 ## 0.5.21 — 2026-12-16
 
 - Aggiunto sensore timestamp **Ultimo sbrinamento** sulle Ariabox attuali. Rileva l'ultima transizione osservata 0→1 del registro input 32018 e mantiene la data/ora dopo il riavvio tramite `homeassistant.helpers.storage.Store`.

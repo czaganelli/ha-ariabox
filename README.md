@@ -1,6 +1,34 @@
 # Ariabox Modbus
 
-Integrazione personalizzata per Home Assistant per monitorare e controllare le unità Ariabox tramite Modbus TCP. Release pubblicata: **0.5.21**. Connessione Modbus condivisa obbligatoria.
+Integrazione personalizzata per Home Assistant per monitorare e controllare le unità Ariabox tramite Modbus TCP. Release pubblicata: **0.5.22**. Connessione Modbus condivisa obbligatoria.
+
+## Ripristino automatico ID Legacy doppi — 0.5.22
+
+Quando Home Assistant crea un ID con il nome del dispositivo sia prima
+sia dopo il nome del sensore (esempio:
+`sensor.ariabox_10_consumo_istantaneo_ariabox_10`), il driver Legacy
+lo riconosce come un ID generato automaticamente e lo migra in
+`sensor.consumo_istantaneo_ariabox_10` al completamento dell'avvio,
+oppure alla ricarica dell'integrazione con Home Assistant già avviato.
+
+Sono supportate le misure e i reset Legacy già riconosciuti dal
+driver. Sono preservati gli `unique_id`, la configurazione, i
+registri Modbus e i dati Recorder. **Non vengono cancellati**
+ID personalizzati o entità ancora attive appartenenti ad altre integrazioni.
+Se il nuovo ID è occupato, la migrazione avviene soltanto se è verificata
+l'esistenza di una vecchia entità YAML Modbus ormai orfana; negli altri
+casi viene segnalato un conflitto nei log e l'ID non cambia.
+
+Ottimizzazione diagnostica: le letture Legacy che tornano disponibili
+azzerano il contatore degli errori consecutivi del relativo slave e
+riportano il recupero nei log, senza cambiare timeout, intervalli,
+priorità di lettura o scritture Modbus.
+
+**Prima dell'installazione:** creare un backup di Home Assistant con
+Recorder. Dopo il riavvio controllare i sensori della Ariabox 10 e
+gli eventuali riferimenti YAML alle entità rinominate. Eventuali
+statistiche già registrate sotto i vecchi ID non vengono unite
+automaticamente ai nuovi identificativi.
 
 ## Ultimo sbrinamento — 0.5.21
 

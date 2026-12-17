@@ -76,6 +76,13 @@ class AriaboxCoordinator(DataUpdateCoordinator):
             response=await self._request(fn,address,count=count,device_id=target)
             if response.isError():
                 raise UpdateFailed(f"Errore registro {address}: {response}")
+            if self.legacy:
+                failures=self.read_failures.pop(target,0)
+                if failures:
+                    self.logger.info(
+                        "Ariabox %s RS485 slave=%s recuperato dopo %s errori di lettura",
+                        self.name,target,failures
+                    )
             return response.registers
         except Exception as exc:
             if self.legacy:

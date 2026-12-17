@@ -51,10 +51,15 @@ def legacy_old_ids(domain, device_slug, key):
     if parts is None:
         return ()
     prefix, old_suffix = parts
-    return tuple(
-        f"{domain}.{device_slug}_{suffix}"
-        for suffix in dict.fromkeys((old_suffix, prefix))
-    )
+    # Some HA versions prepend the device slug to the explicit, already
+    # device-suffixed suggested object ID (e.g. ariabox_10_consumo_istantaneo_ariabox_10).
+    # Recognize ONLY names generated from known legacy keys. Never migrate
+    # arbitrary user-customized entity IDs.
+    suffixes = dict.fromkeys((old_suffix, prefix))
+    return tuple(dict.fromkeys(
+        [f"{domain}.{device_slug}_{suffix}" for suffix in suffixes]
+        + [f"{domain}.{device_slug}_{prefix}_{device_slug}"]
+    ))
 
 
 def can_reclaim_orphan_modbus(
