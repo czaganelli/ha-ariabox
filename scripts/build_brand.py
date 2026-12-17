@@ -49,4 +49,12 @@ for filename, rgb in (
         assert verified.size == (SIZE, SIZE)
         assert verified.mode == "RGBA"
         assert verified.getpixel((0, 0))[3] == 0
+        # A dark-mode logo must actually be white: checking that the PNG
+        # exists is not enough to prevent invisible dark-on-dark branding.
+        opaque = [pixel for pixel in verified.getdata() if pixel[3] > 128]
+        if not opaque:
+            raise ValueError(f"{filename}: brand logo has no visible pixels")
+        expected = (*rgb, 255)
+        if any(pixel[:3] != expected[:3] for pixel in opaque):
+            raise ValueError(f"{filename}: expected {rgb} opaque logo pixels")
     print(f"Generated {output.relative_to(BRAND.parent.parent.parent)}")
