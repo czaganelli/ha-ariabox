@@ -2,6 +2,14 @@
 
 Storico cumulativo delle release pubblicate, dalla più recente. Le funzionalità pianificate non sono considerate pubblicate. Aggiornare questo stesso file a ogni release.
 
+## 0.5.24 — 2026-12-19
+
+- **Creazione in una sola schermata:** ripristinato il modulo unico, con selezione modello e impostazioni Modbus senza schermata iniziale separata.
+- **Ventole:** i tre indirizzi slave sono visibili immediatamente; vengono utilizzati soltanto quelli delle ventole selezionate. Per le Legacy, i valori iniziali standard del modello Attuale vengono convertiti nei corrispondenti slave Legacy (1, 2, 3) e lo slave principale 1 diventa 6, senza alterare indirizzi personalizzati diversi dai valori predefiniti.
+- **Secondo compressore:** nelle nuove installazioni Attuali si usa il rilevamento automatico già esistente; per Legacy il secondo compressore resta escluso, senza richiesta di configurazione. Le riconfigurazioni già presenti mantengono le loro opzioni.
+- **Logo tema scuro:** confermata la presenza di `dark_icon.png` e `dark_logo.png` locali differenti dai file del tema chiaro. Home Assistant 2026.3+ li supporta; una eventuale immagine nera persistente richiede verifica della copia installata, della cache e della versione effettiva di Home Assistant. Non è stato applicato alcun override non supportato dall'interfaccia.
+- Nessuna modifica ai registri, alle entità, agli identificativi univoci e ai dati Recorder. Collaudo sull'interfaccia reale da completare.
+
 ## 0.5.23 — 2026-12-19
 
 - **Creazione nuova Ariabox in due passaggi:** prima la scelta del modello. Se il modello è **Legacy**, non compare la richiesta del secondo compressore; per il modello Attuale rimane disponibile.
