@@ -2,17 +2,14 @@
 
 Storico cumulativo delle release pubblicate, dalla più recente. Le funzionalità pianificate non sono considerate pubblicate. Aggiornare questo stesso file a ogni release.
 
-## In preparazione — Verifica logo tema scuro
+## 0.5.23 — 2026-12-19
 
-- Lo script di creazione del brand convalida che `dark_icon.png` e `dark_logo.png` contengano pixel **bianchi** su trasparenza e che le versioni normali siano nere. Controllo eseguito dalla workflow di generazione immagini.
-- Documentata la differenza tra logo locale di Home Assistant e logo eventualmente recuperato tramite CDN da HACS e le verifiche di cache.
-- Non è stata pubblicata una nuova release. I file brand erano già predisposti nei colori corretti: il controllo mira a impedire regressioni e a diagnosticare l'eventuale uso dell'immagine sbagliata.
+- **Creazione nuova Ariabox in due passaggi:** prima la scelta del modello. Se il modello è **Legacy**, non compare la richiesta del secondo compressore; per il modello Attuale rimane disponibile.
+- **Logo chiaro/scuro:** test automatico del colore effettivo dei pixel visibili delle quattro immagini locali, garantendo nero su trasparenza nel tema chiaro e bianco su trasparenza nel tema scuro. I file brand erano già predisposti nei colori corretti: in caso di logo nero nel tema scuro controllare cache di Home Assistant/HACS e branding remoto.
+- Nessun cambiamento alle entità, agli identificativi univoci, ai registri, ai comandi Modbus o allo storico dei consumi.
+- Migrazioni Ariabox Legacy 05 e 10 confermate funzionanti dall'utente nella versione precedente.
 
-## In preparazione — Configurazione Legacy
-
-- **Creazione nuova Ariabox:** scelta del modello come primo passaggio, prima delle opzioni specifiche. Se si seleziona **Legacy**, il campo «Secondo compressore» non viene richiesto nemmeno nella prima schermata; resta disponibile per **Attuale**.
-- Riconfigurazione di macchine Legacy invariata: la selezione del secondo compressore è già nascosta per il modello Legacy.
-- Nessuna modifica alle config entry esistenti, ai sensori, agli ID, al polling o ai comandi Modbus. Predisposto su `main` senza nuova release.
+[Release](https://github.com/czaganelli/ha-ariabox/releases/tag/0.5.23)
 
 ## 0.5.22 — 2026-12-17
 

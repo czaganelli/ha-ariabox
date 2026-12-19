@@ -1,6 +1,14 @@
 # Ariabox Modbus
 
-Integrazione personalizzata per Home Assistant per monitorare e controllare le unità Ariabox tramite Modbus TCP. Release pubblicata: **0.5.22**. Connessione Modbus condivisa obbligatoria.
+Integrazione personalizzata per Home Assistant per monitorare e controllare le unità Ariabox tramite Modbus TCP. Release pubblicata: **0.5.23**. Connessione Modbus condivisa obbligatoria.
+
+## Configurazione Legacy semplificata — 0.5.23
+
+Quando si aggiunge una Ariabox viene chiesto prima il modello.
+Se si sceglie **Legacy**, nella schermata successiva non viene mostrata
+la selezione del **secondo compressore**; per il modello Attuale resta
+disponibile. Le macchine già configurate e riconfigurate mantengono
+le impostazioni e gli ID esistenti.
 
 ## Ripristino automatico ID Legacy doppi — 0.5.22
 
@@ -30,7 +38,7 @@ gli eventuali riferimenti YAML alle entità rinominate. Eventuali
 statistiche già registrate sotto i vecchi ID non vengono unite
 automaticamente ai nuovi identificativi.
 
-## Logo adattivo chiaro/scuro (modifica in preparazione)
+## Logo adattivo chiaro/scuro (0.5.23)
 
 Il driver contiene già quattro immagini di brand, nella cartella
 `custom_components/ariabox/brand/`:
