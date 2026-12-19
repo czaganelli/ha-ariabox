@@ -20,7 +20,7 @@ def normalize(data):
     return data
 
 
-def schema(data):
+def schema(data, *, creation=False):
     legacy=data.get("model")=="legacy"
     fields = {
         vol.Required("model",default=data.get("model","current")): selector.SelectSelector(selector.SelectSelectorConfig(options=["current","legacy"],mode=selector.SelectSelectorMode.DROPDOWN)),
@@ -32,21 +32,23 @@ def schema(data):
         vol.Required("timeout", default=data.get("timeout",3)): number_box(1, 30),
         vol.Required("retries", default=data.get("retries",0)): number_box(0, 3),
         vol.Required("fan_count", default=str(data.get("fan_count",3 if legacy else 0))): selector.SelectSelector(selector.SelectSelectorConfig(
-            options=["2","3"] if legacy else ["0", "1", "2", "3"], mode=selector.SelectSelectorMode.DROPDOWN,
+            options=["0", "1", "2", "3"] if creation else (["2","3"] if legacy else ["0", "1", "2", "3"]), mode=selector.SelectSelectorMode.DROPDOWN,
         )),
         vol.Required("fan_slave_1", default=data.get("fan_slave_1",1 if legacy else 11)): number_box(1, 247),
         vol.Required("fan_slave_2", default=data.get("fan_slave_2",2 if legacy else 12)): number_box(1, 247),
         vol.Required("fan_slave_3", default=data.get("fan_slave_3",3 if legacy else 13)): number_box(1, 247),
         vol.Required("second_compressor_mode", default=data.get("second_compressor_mode", ("yes" if data["second_compressor"] else "no") if "second_compressor" in data else "auto")): selector.SelectSelector(selector.SelectSelectorConfig(options=["auto","yes","no"],mode=selector.SelectSelectorMode.DROPDOWN)),
     }
-    if legacy:
+    if creation or legacy:
+        # Creation uses automatic compressor detection for current units;
+        # legacy units have no second-compressor option.
         fields.pop(next(k for k in fields if k.schema=="second_compressor_mode"))
         fields[vol.Required("legacy_names",default=data.get("legacy_names",True))]=bool
         fields[vol.Required("rs485_gap_ms",default=data.get("rs485_gap_ms",150))]=number_box(0,1000)
         fields[vol.Required("pressure_slave",default=data.get("pressure_slave",4))]=number_box(1,247)
         fields[vol.Required("meter_slave",default=data.get("meter_slave",5))]=number_box(1,247)
     for key in list(fields):
-        if key.schema.startswith("fan_slave_") and int(key.schema[-1]) > int(data.get("fan_count", 0)):
+        if not creation and key.schema.startswith("fan_slave_") and int(key.schema[-1]) > int(data.get("fan_count", 0)):
             del fields[key]
     return vol.Schema(fields)
 
@@ -107,8 +109,16 @@ class AriaboxConfigFlow(config_entries.ConfigFlow, domain=DOMAIN):
         data = normalize({**defaults, **user_input})
         if data.get("model")=="legacy":
             data["second_compressor"]=False
-            if "pressure_slave" not in user_input and defaults.get("model") != "legacy":
-                data.update(slave=6,fan_count=3,fan_slave_1=1,fan_slave_2=2,fan_slave_3=3)
+            if defaults.get("model") != "legacy":
+                # The single-page form initially shows current-model defaults.
+                # Map untouched defaults to the legacy slave layout while
+                # preserving all manually entered Modbus addresses.
+                if data.get("slave")==1:
+                    data["slave"]=6
+                for i in range(1, 4):
+                    key=f"fan_slave_{i}"
+                    if data.get(key)==10+i:
+                        data[key]=i
         if data.get("model")=="legacy" and data["fan_count"] not in (2,3):
             data["fan_count"]=3
         count = data["fan_count"]
@@ -120,34 +130,16 @@ class AriaboxConfigFlow(config_entries.ConfigFlow, domain=DOMAIN):
     async def async_step_user(self,user_input=None):
         errors={}
         if user_input is None:
-            # Choose the model before showing model-specific options. When a
-            # Legacy unit is selected the second-compressor field must never
-            # appear, including in the first step of configuration.
-            return self.async_show_form(
-                step_id="user",
-                data_schema=vol.Schema({
-                    vol.Required("model",default="current"):
-                        selector.SelectSelector(selector.SelectSelectorConfig(
-                            options=["current","legacy"],
-                            mode=selector.SelectSelectorMode.DROPDOWN,
-                        ))
-                }),
-            )
+            return self.async_show_form(step_id="user", data_schema=schema({}, creation=True))
         if user_input is not None:
-            if set(user_input)=={"model"}:
-                return self.async_show_form(
-                    step_id="user",data_schema=schema(user_input)
-                )
-            user_input, missing = self._prepare_input(user_input, {})
-            if missing:
-                return self.async_show_form(step_id="user", data_schema=schema(user_input))
+            user_input, _ = self._prepare_input(user_input, {})
             await self.async_set_unique_id(identity(user_input))
             self._abort_if_unique_id_configured()
             error=await validate(user_input,self.hass)
             if not error:
                 return self.async_create_entry(title=user_input["name"],data=user_input)
             errors["base"]=error
-        return self.async_show_form(step_id="user",data_schema=schema(user_input or {}),errors=errors)
+        return self.async_show_form(step_id="user",data_schema=schema(user_input or {}, creation=True),errors=errors)
 
     async def async_step_reconfigure(self,user_input=None):
         entry=self._get_reconfigure_entry()
