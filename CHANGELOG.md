@@ -2,6 +2,13 @@
 
 Storico cumulativo delle release pubblicate, dalla più recente. Le funzionalità pianificate non sono considerate pubblicate. Aggiornare questo stesso file a ogni release.
 
+## 0.6.0 — 2026-12-22
+
+- Le scritture possono passare tra due letture del ciclo. Una conferma aggiornata prevale sul valore letto prima del comando.
+- Dopo il primo ciclo completo, il driver distribuisce tra cicli diversi la lettura degli stati di reset e quella di allarmi ed energia. Un reset richiede un aggiornamento. Sulle Current con due compressori usa blocchi contigui e torna alle letture separate se il dispositivo li rifiuta.
+- Su Legacy gli errori sono conteggiati per slave, operazione e indirizzo. La conferma di ogni singola scrittura ha una finestra di 10 secondi che include le risposte Modbus. La scrittura viene inviata una volta sola.
+- Identificativi, statistiche e limiti di temperatura restano invariati. Riavviare Home Assistant dopo l’aggiornamento.
+
 ## 0.5.25 — 2026-12-22
 
 - **Temperatura minima Current: 16 °C.** Corretta la temperatura minima pubblicata dall'entità climate per le Ariabox attuali (era indicata erroneamente come 10 °C). Si evita così di richiedere setpoint inferiori a quelli supportati.
