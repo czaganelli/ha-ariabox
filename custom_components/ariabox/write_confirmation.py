@@ -7,9 +7,9 @@ window, never send a second write as part of confirmation.
 
 import asyncio
 
-# Initial read, followed by up to 10 seconds of settling time.
+# Absolute limit includes the response times of all readbacks.
 # Only readbacks are retried; the Modbus write is never repeated.
-LEGACY_CONFIRM_DELAYS = (0.0, 0.25, 0.5, 0.75, 1.0, 1.0, 1.0, 1.0, 1.0, 1.0, 1.0, 1.5)
+LEGACY_CONFIRM_DELAYS = (0.0, 0.25, 0.5, 0.75, 1.0, 1.0, 1.0, 1.0, 1.0, 1.0, 1.0, 1.0)
 
 
 class ConfirmationFailed(Exception):
@@ -24,7 +24,7 @@ class ConfirmationFailed(Exception):
 
 
 async def confirm_register(
-    read_value, expected, *, delays=LEGACY_CONFIRM_DELAYS, sleep=asyncio.sleep
+    read_value, expected, *, delays=LEGACY_CONFIRM_DELAYS, sleep=asyncio.sleep, timeout=10.0
 ):
     """Return only after a readback matches expected.
 
@@ -36,18 +36,25 @@ async def confirm_register(
     """
     last_value = None
     last_error = None
-    elapsed = 0.0
     attempts = 0
-    for delay in delays:
-        if delay:
-            await sleep(delay)
-            elapsed += delay
-        attempts += 1
-        try:
-            last_value = await read_value()
-        except Exception as exc:
-            last_error = exc
-            continue
-        if last_value == expected:
-            return last_value
-    raise ConfirmationFailed(last_value, elapsed, attempts, last_error)
+    loop = asyncio.get_running_loop()
+    started = loop.time()
+    deadline = started + timeout
+    try:
+        async with asyncio.timeout_at(deadline):
+            for delay in delays:
+                if delay:
+                    await sleep(delay)
+                if loop.time() >= deadline:
+                    break
+                attempts += 1
+                try:
+                    last_value = await read_value()
+                except Exception as exc:
+                    last_error = exc
+                    continue
+                if last_value == expected:
+                    return last_value
+    except TimeoutError as exc:
+        last_error = exc
+    raise ConfirmationFailed(last_value, loop.time() - started, attempts, last_error)

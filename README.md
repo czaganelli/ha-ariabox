@@ -1,6 +1,16 @@
 # Ariabox Modbus
 
-Integrazione personalizzata per Home Assistant per monitorare e controllare le unità Ariabox tramite Modbus TCP. Versione nel ramo main: **0.5.25**. Connessione Modbus condivisa obbligatoria.
+Integrazione personalizzata per Home Assistant per monitorare e controllare le unità Ariabox tramite Modbus TCP. Versione nel ramo main: **0.6.0**. Connessione Modbus condivisa obbligatoria.
+
+## Letture Modbus e conferme — 0.6.0
+
+Durante il ciclo di lettura un comando può passare appena termina la richiesta in corso. Il driver protegge la scrittura e la conferma sulla stessa Ariabox. La finestra Legacy di **10 secondi per registro** inizia dopo la risposta alla scrittura e comprende le letture di verifica. L’attesa iniziale del bus, la scrittura e gli altri registri di un comando composto possono aumentare la durata totale. In caso di timeout verifica lo stato effettivo della macchina.
+
+Un errore sui giri della ventola viene azzerato solo da una lettura riuscita dello stesso registro. La riuscita di una lettura di potenza lascia invariato il conteggio dei giri. Un timeout può ancora dipendere dalla linea o dal convertitore.
+
+Con intervallo di 30 secondi e tre ventole, una Legacy esegue 21 richieste al primo ciclo e poi alterna 14 e 17 richieste in condizioni regolari. Gli stati dei reset vengono riletti circa ogni minuto e dopo il relativo comando. Temperatura, potenza e giri continuano a essere letti a ogni ciclo. I dispositivi Current con due compressori tornano alle letture separate fino al successivo caricamento se fallisce una lettura combinata.
+
+Riavvia Home Assistant dopo l’aggiornamento. Mantieni la configurazione esistente.
 
 ## Temperature minime corrette — 0.5.25
 
