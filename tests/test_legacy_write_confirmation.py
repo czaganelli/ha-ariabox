@@ -1,5 +1,7 @@
 """No-hardware write confirmation regressions for Ariabox Legacy."""
+import asyncio
 import importlib.util
+from unittest.mock import patch
 from pathlib import Path
 import unittest
 
@@ -15,9 +17,12 @@ spec.loader.exec_module(module)
 class LegacyWriteConfirmationTests(unittest.IsolatedAsyncioTestCase):
     async def asyncSetUp(self):
         self.delays = []
+        self.loop = asyncio.get_running_loop()
+        self.now = self.loop.time()
 
     async def sleep(self, duration):
         self.delays.append(duration)
+        self.now += duration
 
     async def test_immediate_confirmation_does_not_wait(self):
         calls = []
@@ -46,10 +51,14 @@ class LegacyWriteConfirmationTests(unittest.IsolatedAsyncioTestCase):
         self.assertEqual(self.delays, [0.25, 0.5])
 
     async def test_no_false_success_if_never_applied(self):
+        # Account for both actual I/O and waits. Simulate 12 reads taking
+        # half a second in total, on top of the 9.5 seconds of backoff.
         async def read():
+            self.now += 0.5 / 12
             return 0
-        with self.assertRaises(module.ConfirmationFailed) as ctx:
-            await module.confirm_register(read, 1, sleep=self.sleep)
+        with patch.object(self.loop, "time", lambda: self.now):
+            with self.assertRaises(module.ConfirmationFailed) as ctx:
+                await module.confirm_register(read, 1, sleep=self.sleep)
         self.assertEqual(ctx.exception.last_value, 0)
         self.assertAlmostEqual(ctx.exception.elapsed, 10.0)
         self.assertEqual(ctx.exception.attempts, 12)
@@ -74,7 +83,19 @@ class LegacyWriteConfirmationTests(unittest.IsolatedAsyncioTestCase):
 
     async def test_wait_window_is_exactly_10_seconds(self):
         self.assertEqual(module.LEGACY_CONFIRM_DELAYS[0], 0.0)
-        self.assertAlmostEqual(sum(module.LEGACY_CONFIRM_DELAYS), 10.0)
+        # A ten-second deadline must include read time, even on a slow bus.
+        started = self.now
+        async def read():
+            self.now += 0.1
+            return 0
+        with patch.object(self.loop, "time", lambda: self.now):
+            with patch.object(asyncio, "timeout_at", wraps=asyncio.timeout_at) as deadline:
+                with self.assertRaises(module.ConfirmationFailed) as ctx:
+                    await module.confirm_register(read, 1, sleep=self.sleep)
+        deadline.assert_called_once_with(started + 10.0)
+        self.assertLess(ctx.exception.attempts, len(module.LEGACY_CONFIRM_DELAYS))
+        self.assertAlmostEqual(ctx.exception.elapsed,
+                               sum(self.delays) + 0.1 * ctx.exception.attempts)
 
     async def test_transient_read_failure_can_recover(self):
         reads = iter([OSError("read timeout"), 0, 1])
@@ -99,10 +120,11 @@ class LegacyWriteConfirmationTests(unittest.IsolatedAsyncioTestCase):
     async def test_custom_backoff_window_for_tests(self):
         async def read():
             return 0
-        with self.assertRaises(module.ConfirmationFailed) as ctx:
-            await module.confirm_register(
-                read, 1, delays=(0, 0.1, 0.1), sleep=self.sleep
-            )
+        with patch.object(self.loop, "time", lambda: self.now):
+            with self.assertRaises(module.ConfirmationFailed) as ctx:
+                await module.confirm_register(
+                    read, 1, delays=(0, 0.1, 0.1), sleep=self.sleep
+                )
         self.assertAlmostEqual(ctx.exception.elapsed, 0.2)
         self.assertEqual(ctx.exception.attempts, 3)
 

@@ -209,3 +209,14 @@ class PollTests(unittest.IsolatedAsyncioTestCase):
         self.assertNotIn(0,data)
         self.assertNotIn(4,data)
         self.assertEqual(c.read_failures[(6,'holding',0)],1)
+
+    async def test_only_legacy_speed_is_retried_on_the_bus(self):
+        for legacy, slave in ((True,1), (False,11)):
+            self.calls.clear()
+            c = self.make(legacy)
+            c.client.units[slave].failed.update({('input',3),('input',31)})
+            data = await c._async_update_data()
+            self.assertEqual(self.calls.count((slave,'input',3,1)),2 if legacy else 1)
+            self.assertEqual(self.calls.count((slave,'input',31,1)),1)
+            self.assertNotIn((1,3),data)
+            self.assertNotIn((1,31),data)
