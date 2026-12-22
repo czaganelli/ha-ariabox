@@ -1,4 +1,5 @@
 """Regression tests for transient Legacy fan-speed input-register errors."""
+import ast
 import importlib.util
 from pathlib import Path
 import unittest
@@ -68,9 +69,15 @@ class LegacyFanReadRetryTests(unittest.IsolatedAsyncioTestCase):
         coordinator = (
             PATH.parent / "coordinator.py"
         ).read_text(encoding="utf-8")
-        self.assertIn("if self.legacy and address == 3:", coordinator)
-        self.assertIn("read_fan_speed_once_more(", coordinator)
-        self.assertIn("result[key] = await read_fan_speed_once_more(", coordinator)
+        tree = ast.parse(coordinator)
+        calls = [node for node in ast.walk(tree) if isinstance(node, ast.Call)
+                 and isinstance(node.func, ast.Name)
+                 and node.func.id == "read_fan_speed_once_more"]
+        self.assertEqual(len(calls), 1)
+        guard = ast.dump(ast.parse("self.legacy and address == 3", mode="eval").body)
+        self.assertTrue(any(isinstance(node, ast.If) and ast.dump(node.test) == guard
+                            and any(calls[0] in ast.walk(stmt) for stmt in node.body)
+                            for node in ast.walk(tree)))
         self.assertIn("self.logger.debug(\"Ventola %s registro %s: %s\"", coordinator)
 
 
