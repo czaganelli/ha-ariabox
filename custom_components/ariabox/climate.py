@@ -12,7 +12,7 @@ async def async_setup_entry(hass,entry,async_add_entities):
 class AriaboxClimate(AriaboxEntity,ClimateEntity):
     _attr_name=None
     _attr_native_temperature_unit=UnitOfTemperature.CELSIUS
-    _attr_min_temp=10
+    _attr_min_temp=16
     _attr_max_temp=30
     _attr_target_temperature_step=.5
     _attr_precision=.1

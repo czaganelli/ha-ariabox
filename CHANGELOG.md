@@ -2,6 +2,14 @@
 
 Storico cumulativo delle release pubblicate, dalla più recente. Le funzionalità pianificate non sono considerate pubblicate. Aggiornare questo stesso file a ogni release.
 
+## 0.5.25 — 2026-12-22
+
+- **Temperatura minima Current: 16 °C.** Corretta la temperatura minima pubblicata dall'entità climate per le Ariabox attuali (era indicata erroneamente come 10 °C). Si evita così di richiedere setpoint inferiori a quelli supportati.
+- **Legacy invariato a 17 °C.** Nessun cambiamento ai registri Modbus, all'accensione, alle entità o agli identificativi; la regolazione della temperatura continua a usare il passo previsto da ogni modello.
+- Allineamento con Ariabox Smart Scheduler 0.2.13 che rispetta il limite operativo di ciascun modello.
+
+[Release](https://github.com/czaganelli/ha-ariabox/releases/tag/0.5.25)
+
 ## 0.5.24 — 2026-12-19
 
 - **Creazione in una sola schermata:** ripristinato il modulo unico, con selezione modello e impostazioni Modbus senza schermata iniziale separata.

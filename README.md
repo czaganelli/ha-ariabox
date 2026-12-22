@@ -1,6 +1,14 @@
 # Ariabox Modbus
 
-Integrazione personalizzata per Home Assistant per monitorare e controllare le unità Ariabox tramite Modbus TCP. Versione nel ramo main: **0.5.24**. Connessione Modbus condivisa obbligatoria.
+Integrazione personalizzata per Home Assistant per monitorare e controllare le unità Ariabox tramite Modbus TCP. Versione nel ramo main: **0.5.25**. Connessione Modbus condivisa obbligatoria.
+
+## Temperature minime corrette — 0.5.25
+
+Il controllo `climate` dichiara come temperatura minima **16 °C per Ariabox
+Current** e **17 °C per Ariabox Legacy**. La precedente pubblicazione del
+minimo Current a 10 °C era troppo permissiva. Questa correzione cambia
+soltanto la validazione dei setpoint; non cambia i registri Modbus né le
+entità esistenti. Lo Smart Scheduler 0.2.13 utilizza gli stessi limiti.
 
 ## Configurazione in un'unica schermata — 0.5.24
 
