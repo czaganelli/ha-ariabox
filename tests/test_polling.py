@@ -251,15 +251,56 @@ class PollTests(unittest.IsolatedAsyncioTestCase):
         c.logger.info.assert_called_once()
         self.assertFalse(c.fan_failed_cycles)
 
+    async def test_rpm_warning_uses_same_poll_and_slave_even_for_zero_watts(self):
+        c = self.make()
+        await c._async_update_data()  # Successful power readings must not be reused.
+        self.calls.clear()
+        for slave in (1,2):
+            c.client.units[slave].failed.add(('input',3))
+        c.client.units[2].failed.add(('input',31))
+        data=await c._async_update_data()
+        self.assertEqual(data[(1,31)],0)
+        self.assertNotIn((2,31),data)
+        warnings=[call.args[0] % call.args[1:] for call in c.logger.warning.call_args_list
+                  if 'dopo 2 tentativi' in call.args[0]]
+        self.assertEqual(len(warnings),2)
+        self.assertIn('slave=1',warnings[0])
+        self.assertIn('Potenza (addr=31) nello stesso ciclo, risposta ricevuta',warnings[0])
+        self.assertIn('slave=2',warnings[1])
+        self.assertIn('Potenza (addr=31) nello stesso ciclo, lettura fallita',warnings[1])
+        for slave in (1,2,3):
+            self.assertEqual(self.calls.count((slave,'input',31,1)),1)
+            self.assertEqual(self.calls.count((slave,'input',3,1)),2 if slave!=3 else 1)
+        self.assertFalse(any(row[1]=='write' for row in self.calls))
+
+    async def test_recovered_speed_warning_checks_power_only_for_current_cycle(self):
+        c = self.make()
+        unit=c.client.units[3]
+        unit.read_input_registers=AsyncMock(side_effect=[
+            TimeoutError('rpm'),[602],[70],[0],[0],
+            TimeoutError('rpm'),[604],[72],
+            TimeoutError('rpm'),[606],TimeoutError('power'),[0],[0]])
+        for _ in range(3):
+            data=await c._async_update_data()
+            self.now+=30
+        self.assertEqual(data[(3,3)],606)
+        self.assertNotIn((3,31),data)
+        warnings=[call.args[0] % call.args[1:] for call in c.logger.warning.call_args_list
+                  if 'recuperati al secondo' in call.args[0]]
+        self.assertEqual(len(warnings),1)
+        self.assertIn('slave=3',warnings[0])
+        self.assertIn('recuperi in 10 minuti=3',warnings[0])
+        self.assertIn('Potenza (addr=31) nello stesso ciclo, lettura fallita',warnings[0])
+
     async def test_recurring_recoveries_are_rate_limited_per_slave(self):
         c = self.make()
         for slave in [1,1,2,1,1,2,2]:
-            c._report_speed_retry(slave,None)
+            c._report_speed_retry(slave,None,power_ok=True)
             self.now+=30
         self.assertEqual(c.logger.warning.call_count,2)
         self.assertEqual([x.args[2] for x in c.logger.warning.call_args_list],[1,2])
         self.now+=601
-        c._report_speed_retry(1,None)
+        c._report_speed_retry(1,None,power_ok=True)
         self.assertEqual(c.logger.warning.call_count,2)
         self.assertEqual(c.fan_recoveries[1][1],1)
 

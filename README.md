@@ -1,6 +1,14 @@
 # Ariabox Modbus
 
-Integrazione personalizzata per Home Assistant per monitorare e controllare le unità Ariabox tramite Modbus TCP. Versione nel ramo main: **0.6.1**. Connessione Modbus condivisa obbligatoria.
+Integrazione personalizzata per Home Assistant per monitorare e controllare le unità Ariabox tramite Modbus TCP. Versione nel ramo main: **0.6.2**. Connessione Modbus condivisa obbligatoria.
+
+## Diagnostica della lettura giri su Legacy — 0.6.2
+
+Ogni ventola ha contatori separati. Se manca la prima risposta sui giri (registro 3), il driver attende 200 ms e riprova una sola volta. Se il secondo tentativo riesce, i giri sono validi. L’avviso sui recuperi compare al terzo recupero nella finestra di 10 minuti avviata dal primo recupero.
+
+Quando entrambi i tentativi falliscono, i giri risultano indisponibili. Il contatore dei cicli consecutivi torna a zero alla prima lettura valida dei giri. Un avviso con valore 1 indica il primo ciclo fallito della serie. Gli avvisi successivi sono diradati.
+
+L’avviso indica anche l’esito della lettura successiva della potenza (registro 31) sulla stessa ventola e nello stesso ciclo. Una risposta da 0 W è valida. Se la potenza è disponibile, la comunicazione ha funzionato almeno per quella lettura. Se manca anche la potenza, confrontare gli altri slave sullo stesso convertitore e allo stesso orario. Questi dati da soli non identificano la causa del timeout.
 
 ## Ventole Nicotra Gebhardt DDMP — 0.6.1
 
