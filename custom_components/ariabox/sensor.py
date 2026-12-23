@@ -16,7 +16,7 @@ async def async_setup_entry(hass,entry,async_add_entities):
     c=hass.data[DOMAIN][entry.entry_id]
     if c.fans:
         async_add_entities([FanSensor(c,entry,i,a,n,u,d) for i in range(1,len(c.fans)+1)
-            for a,n,u,d in [(3,"Velocità","rpm",None),(31,"Potenza","W","power"),(10,"Allarme 1",None,None),(17,"Allarme 2",None,None)]]+[FanTotal(c,entry,"fan_total_power")])
+            for a,n,u,d in [(3,"Velocità","rpm",None),(31,"Potenza","W","power"),(10,"Allarme 1",None,None),(17,"Allarme 2",None,None)]]+[FanTotal(c,entry,"fan_total_power"),FanAlarmHistory(c,entry,"fan_alarm_history")])
 
 class AriaboxSensor(AriaboxEntity,SensorEntity):
     def __init__(self,coordinator,entry,s):
@@ -106,3 +106,15 @@ class LegacySensor(AriaboxEntity,SensorEntity):
         if v is None:return None
         if self.key in (5,"pressure") and v>=32768:v-=65536
         return round(v*self.scale,2)
+
+
+class FanAlarmHistory(AriaboxEntity,SensorEntity):
+    _attr_name="Storico allarmi ventole"
+
+    @property
+    def native_value(self):
+        return sum(not event.get("fine") for event in self.coordinator.fan_journal.events)
+
+    @property
+    def extra_state_attributes(self):
+        return {"eventi":[dict(event) for event in self.coordinator.fan_journal.events]}

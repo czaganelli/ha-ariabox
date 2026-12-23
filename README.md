@@ -1,6 +1,34 @@
 # Ariabox Modbus
 
-Integrazione personalizzata per Home Assistant per monitorare e controllare le unità Ariabox tramite Modbus TCP. Versione nel ramo main: **0.6.0**. Connessione Modbus condivisa obbligatoria.
+Integrazione personalizzata per Home Assistant per monitorare e controllare le unità Ariabox tramite Modbus TCP. Versione nel ramo main: **0.6.1**. Connessione Modbus condivisa obbligatoria.
+
+## Ventole Nicotra Gebhardt DDMP — 0.6.1
+
+La stessa gestione vale per le Ariabox Legacy e Current con DDMP 10/10 M6A2 DA5+FL. Il driver legge insieme i valori degli Input Register 10 e 17 dello stesso ciclo e riconosce le 13 combinazioni del [manuale DDMP, sezioni 17.3.1 e 18.2](https://www.nicotra-gebhardt.com/it/infocenter/downloadcenter/manuali-d-uso/ventilatori/928-ec-fan-series-ddmp-italian-version/file.html). Un timeout sui giri (registro 3) o sulla potenza (31) è un problema di lettura. Il codice 4/255 indica invece che la ventola ha segnalato una perdita di comunicazione.
+
+- Il sensore **Storico allarmi ventole** conta gli allarmi aperti. L’attributo `eventi` conserva fino a 20 episodi per Ariabox, con ventola, slave, codice, descrizione, prima rilevazione, eventuale comando di reset e fine. Gli orari indicano le letture del driver. Un episodio iniziato e terminato fra due letture può sfuggire.
+- Per gli allarmi con riavvio interno e per la perdita di sincronismo (3/0) il driver ricontrolla alla prossima lettura, normalmente dopo circa un minuto. Se il codice persiste appare un avviso in Home Assistant. Un blocco o un codice sconosciuto genera un avviso alla prima lettura completa. Se la verifica fallisce, lo storico resta aperto. Solo 0/0 conferma il rientro.
+- Il reset generale può riavviare il motore. Verificare e risolvere la causa del blocco prima di usare lo switch. Il driver non forza il riarmo. Disattivare eventuali automazioni di reset indiscriminato. Lo storico indica un comando da switch HA anche se lo switch è azionato da un’automazione.
+
+### Inoltro facoltativo delle notifiche
+
+Il driver pubblica l’evento `ariabox_event` di tipo `fan_alert` quando crea un avviso. Questa automazione inoltra gli avvisi al servizio scelto senza comandare i motori. Sostituire `notify.notify` se necessario. La notifica persistente in Home Assistant funziona anche senza automazione.
+
+```yaml
+alias: Ariabox - Avvisi ventole
+triggers:
+  - trigger: event
+    event_type: ariabox_event
+    event_data:
+      type: fan_alert
+actions:
+  - action: notify.notify
+    data:
+      title: "{{ trigger.event.data.title }}"
+      message: "{{ trigger.event.data.message }}"
+mode: queued
+max: 50
+```
 
 ## Letture Modbus e conferme — 0.6.0
 
