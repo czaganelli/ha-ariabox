@@ -2,6 +2,12 @@
 
 Storico cumulativo delle release pubblicate, dalla più recente. Le funzionalità pianificate non sono considerate pubblicate. Aggiornare questo stesso file a ogni release.
 
+## 0.6.2 — 2026-12-23
+
+- Nelle Ariabox Legacy gli avvisi sui giri mancanti dopo due tentativi e sui recuperi al secondo tentativo indicano anche se la stessa ventola ha risposto alla lettura della potenza nel medesimo ciclo. Una risposta da 0 W è valida.
+- Il driver usa le letture già previste dei registri 3 e 31. Restano invariati timeout, frequenza di lettura, numero di tentativi e gestione degli allarmi. La modifica aiuta a diagnosticare le mancate risposte.
+- Riavviare Home Assistant dopo l’aggiornamento. Non occorre riconfigurare le unità.
+
 ## 0.6.1 — 2026-12-23
 
 - Legacy e Current riconoscono 13 codici delle ventole DDMP. Il sensore Storico allarmi ventole conserva fino a 20 episodi per Ariabox con codice, orari, eventuale comando di reset e rientro.

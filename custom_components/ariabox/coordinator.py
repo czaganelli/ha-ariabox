@@ -119,16 +119,18 @@ class AriaboxCoordinator(DataUpdateCoordinator):
         """Delegate Modbus traffic to the Home Assistant shared connection."""
         return await method(*args, **kwargs)
 
-    def _report_speed_retry(self, slave, error):
+    def _report_speed_retry(self, slave, error, *, power_ok):
         """Report the outcome of both Legacy RPM reads as one polling cycle."""
+        power_status="risposta ricevuta" if power_ok else "lettura fallita"
         if error is not None:
             cycles=self.fan_failed_cycles.get(slave,0)+1
             self.fan_failed_cycles[slave]=cycles
             if cycles in (1,5,10,25,50) or cycles%100==0:
                 self.logger.warning(
                     "%s RS485 slave=%s op=input addr=3 giri ventola non disponibili "
-                    "dopo 2 tentativi, cicli consecutivi falliti=%s. Ultimo errore %s",
-                    self.name,slave,cycles,error)
+                    "dopo 2 tentativi, cicli consecutivi falliti=%s. "
+                    "Potenza (addr=31) nello stesso ciclo, %s. Ultimo errore %s",
+                    self.name,slave,cycles,power_status,error)
             return
         now=time.monotonic()
         first,count=self.fan_recoveries.get(slave,(now,0))
@@ -139,7 +141,8 @@ class AriaboxCoordinator(DataUpdateCoordinator):
         # One warning per fan per window, even if every retry succeeds.
         log=self.logger.warning if count==3 else self.logger.debug
         log("%s RS485 slave=%s op=input addr=3 giri ventola recuperati al secondo "
-            "tentativo, recuperi in 10 minuti=%s",self.name,slave,count)
+            "tentativo, recuperi in 10 minuti=%s. Potenza (addr=31) nello stesso ciclo, %s",
+            self.name,slave,count,power_status)
 
     def _record_read_failure(self, slave, address, operation, exc, *, defer=False):
         """Log failure diagnostics per RTU slave and register without flooding HA logs."""
@@ -279,6 +282,10 @@ class AriaboxCoordinator(DataUpdateCoordinator):
                     else:result[key]=v
                 except Exception as exc:self.logger.debug("Contatore: %s",exc)
         for i,slave in enumerate(self.fans,1):
+            # Register 31 follows the RPM reads on this same slave. Report its
+            # result with the retry, without an extra probe or a cached value.
+            retried_speed=False
+            speed_error=None
             for address in (3,31,0,10,17):
                 key=(i,address)
                 slow=address in (0,10,17)
@@ -296,16 +303,18 @@ class AriaboxCoordinator(DataUpdateCoordinator):
                         try:
                             value=await read_fan_speed_once_more(read_speed)
                         except Exception as exc:
-                            self._report_speed_retry(slave,exc)
+                            speed_error=exc
                             raise
-                        if attempts==2:
-                            self._report_speed_retry(slave,None)
+                        finally:
+                            retried_speed=attempts==2
                     else:
                         value=(await self._poll_read(address,1,address!=0,slave))[0]
                     if slow:self.slow_cache[key]=value
                     else:result[key]=value
                 except Exception as exc:
                     self.logger.debug("Ventola %s registro %s: %s",i,address,exc)
+                if address==31 and retried_speed:
+                    self._report_speed_retry(slave,speed_error,power_ok=key in result)
         if alarm_due and self.fans:
             await self._observe_alarms()
         # Cached values alone must not make an unreachable machine look online.
