@@ -5,6 +5,7 @@ from datetime import timedelta
 from homeassistant.helpers.storage import Store
 from homeassistant.util import dt as dt_util
 from .defrost_tracking import observe_defrost
+from .fan_alarms import FanJournal, utc_now
 from homeassistant.helpers.update_coordinator import DataUpdateCoordinator, UpdateFailed
 from .write_confirmation import ConfirmationFailed, confirm_register
 from .fan_read_retry import read_fan_speed_once_more
@@ -19,6 +20,8 @@ class AriaboxCoordinator(DataUpdateCoordinator):
         self.client=make_shared_client(hass,entry)
         self.legacy=entry.data.get("model","current")=="legacy"
         self.read_failures={}
+        self.fan_failed_cycles={}
+        self.fan_recoveries={}
         self.pressure=entry.data.get("pressure_slave",4)
         self.meter=entry.data.get("meter_slave",5)
         self.slow_cache={}
@@ -30,9 +33,70 @@ class AriaboxCoordinator(DataUpdateCoordinator):
         self.lock=asyncio.Lock()
         self.fans=[entry.data.get(f"fan_slave_{i}",i if self.legacy else 10+i) for i in range(1,entry.data.get("fan_count",0)+1)]
         self.next_alarm=0
+        self.fan_journal=FanJournal()
+        self.alarm_store=Store(hass,1,f'ariabox.{entry.entry_id}.fan_alarms') if self.fans else None
+        self.alarm_prefix=f"ariabox_{entry.entry_id}_fan_"
+        self.alarm_lock=asyncio.Lock()
+        self.alarm_hass=hass
+        self.alarm_entry_id=entry.entry_id
         self.defrost_store=None if self.legacy else Store(hass,1,f'ariabox.{entry.entry_id}.defrost')
         self.last_defrost=None
         self.defrost_active=None
+
+    async def async_load_alarms(self):
+        if self.alarm_store is not None:
+            self.fan_journal.load(await self.alarm_store.async_load())
+
+    async def _save_alarms(self):
+        journal=self.fan_journal
+        if not journal.dirty:
+            return True
+        try:
+            await self.alarm_store.async_save([dict(r) for r in journal.events])
+        except Exception:
+            self.logger.exception("%s storico allarmi ventole non salvato",self.name)
+            return False
+        journal.dirty=False
+        return True
+
+    def _notify_fan(self,index,slave,status):
+        from homeassistant.components import persistent_notification
+        notification_id=self.alarm_prefix+str(slave)
+        if status in ('chiuso','cambiato'):
+            persistent_notification.async_dismiss(self.alarm_hass,notification_id)
+            return
+        event=self.fan_journal.active(slave)
+        self.fan_journal.update(event,notifica=status)
+        message={
+            'incerto':'Lettura incompleta. Impossibile verificare il rientro',
+            'blocco':'Blocco DDMP. Verificare la causa prima del riarmo',
+            'sconosciuto':'Codice sconosciuto. Verificare il manuale della ventola',
+            'cambio_reset':'Codice cambiato dopo il reset',
+        }.get(status,'Allarme ancora presente dopo il reset' if event.get('reset')
+              else 'Allarme confermato alla lettura successiva')
+        code='/'.join(str(event[k]) if event[k] is not None else '—' for k in ('reg10','reg17'))
+        started=dt_util.as_local(dt_util.parse_datetime(event['inizio'])).strftime('%d/%m/%Y %H:%M:%S')
+        title=f"{self.name} · Ventola {index}"
+        body=(f"{event['descrizione']} ({code}). {message}. Slave {slave}. "
+              f"Prima rilevazione {started}. Controllare la ventola.")
+        persistent_notification.async_create(
+            self.alarm_hass,body,title=title,notification_id=notification_id)
+        # Forward to a user-selected notification service via an optional automation.
+        self.alarm_hass.bus.async_fire("ariabox_event", {
+            "type":"fan_alert", "config_entry_id":self.alarm_entry_id,
+            "ariabox":self.name, "ventola":index, "slave":slave, "stato":status,
+            "codice":code, "descrizione":event["descrizione"], "inizio":event["inizio"],
+            "title":title, "message":body,
+        })
+
+    async def _observe_alarms(self):
+        async with self.alarm_lock:
+            for index,slave in enumerate(self.fans,1):
+                pair=tuple(self.slow_cache.get((index,address)) for address in (10,17))
+                status=self.fan_journal.observe(index,slave,pair,utc_now())
+                if status:
+                    self._notify_fan(index,slave,status)
+            await self._save_alarms()
 
     async def async_load_defrost(self):
         """Restore the last observed defrost start after Home Assistant restarts."""
@@ -55,7 +119,29 @@ class AriaboxCoordinator(DataUpdateCoordinator):
         """Delegate Modbus traffic to the Home Assistant shared connection."""
         return await method(*args, **kwargs)
 
-    def _record_read_failure(self, slave, address, operation, exc):
+    def _report_speed_retry(self, slave, error):
+        """Report the outcome of both Legacy RPM reads as one polling cycle."""
+        if error is not None:
+            cycles=self.fan_failed_cycles.get(slave,0)+1
+            self.fan_failed_cycles[slave]=cycles
+            if cycles in (1,5,10,25,50) or cycles%100==0:
+                self.logger.warning(
+                    "%s RS485 slave=%s op=input addr=3 giri ventola non disponibili "
+                    "dopo 2 tentativi, cicli consecutivi falliti=%s. Ultimo errore %s",
+                    self.name,slave,cycles,error)
+            return
+        now=time.monotonic()
+        first,count=self.fan_recoveries.get(slave,(now,0))
+        if now-first>=600:
+            first,count=now,0
+        count+=1
+        self.fan_recoveries[slave]=(first,count)
+        # One warning per fan per window, even if every retry succeeds.
+        log=self.logger.warning if count==3 else self.logger.debug
+        log("%s RS485 slave=%s op=input addr=3 giri ventola recuperati al secondo "
+            "tentativo, recuperi in 10 minuti=%s",self.name,slave,count)
+
+    def _record_read_failure(self, slave, address, operation, exc, *, defer=False):
         """Log failure diagnostics per RTU slave and register without flooding HA logs."""
         key=(slave,operation,address)
         number=self.read_failures.get(key,0)+1
@@ -64,12 +150,12 @@ class AriaboxCoordinator(DataUpdateCoordinator):
             "%s RS485 slave=%s op=%s addr=%s failures=%s: %s"
         )
         args=(self.name,slave,operation,address,number,exc)
-        if number in (1,5,10,25,50) or number % 100 == 0:
+        if not defer and (number in (1,5,10,25,50) or number % 100 == 0):
             self.logger.warning(message,*args)
         else:
             self.logger.debug(message,*args)
 
-    async def read(self,address,count,is_input,slave=None):
+    async def read(self,address,count,is_input,slave=None,*,fan_speed=False):
         target=self.slave if slave is None else slave
         operation="input" if is_input else "holding"
         fn=self.client.read_input_registers if is_input else self.client.read_holding_registers
@@ -81,7 +167,13 @@ class AriaboxCoordinator(DataUpdateCoordinator):
                 raise UpdateFailed(f"Risposta incompleta al registro {address}")
             if self.legacy:
                 failures=self.read_failures.pop((target,operation,address),0)
-                if failures:
+                if fan_speed:
+                    lost=self.fan_failed_cycles.pop(target,0)
+                    if lost:
+                        self.logger.info(
+                            "%s RS485 slave=%s op=input addr=3 giri ventola nuovamente "
+                            "disponibili dopo %s cicli falliti",self.name,target,lost)
+                elif failures:
                     self.logger.info(
                         "%s RS485 slave=%s op=%s addr=%s recuperato dopo %s errori di lettura",
                         self.name,target,operation,address,failures
@@ -89,13 +181,13 @@ class AriaboxCoordinator(DataUpdateCoordinator):
             return response.registers
         except Exception as exc:
             if self.legacy:
-                self._record_read_failure(target,address,operation,exc)
+                self._record_read_failure(target,address,operation,exc,defer=fan_speed)
             raise
 
-    async def _poll_read(self,*args):
+    async def _poll_read(self,*args,fan_speed=False):
         # A waiting command takes its turn before the next polling request.
         async with self.lock:
-            return await self.read(*args)
+            return await self.read(*args,fan_speed=fan_speed)
 
     async def _read_block(self,result,start,count,kind):
         try:
@@ -196,15 +288,26 @@ class AriaboxCoordinator(DataUpdateCoordinator):
                     self.slow_cache.pop(key,None)
                 try:
                     if self.legacy and address==3:
+                        attempts=0
                         async def read_speed():
-                            return (await self._poll_read(3,1,True,slave))[0]
-                        value=await read_fan_speed_once_more(read_speed)
+                            nonlocal attempts
+                            attempts+=1
+                            return (await self._poll_read(3,1,True,slave,fan_speed=True))[0]
+                        try:
+                            value=await read_fan_speed_once_more(read_speed)
+                        except Exception as exc:
+                            self._report_speed_retry(slave,exc)
+                            raise
+                        if attempts==2:
+                            self._report_speed_retry(slave,None)
                     else:
                         value=(await self._poll_read(address,1,address!=0,slave))[0]
                     if slow:self.slow_cache[key]=value
                     else:result[key]=value
                 except Exception as exc:
                     self.logger.debug("Ventola %s registro %s: %s",i,address,exc)
+        if alarm_due and self.fans:
+            await self._observe_alarms()
         # Cached values alone must not make an unreachable machine look online.
         if result:
             result.update(self.slow_cache)
@@ -273,12 +376,20 @@ class AriaboxCoordinator(DataUpdateCoordinator):
             self.next_reset=0
         await self.async_request_refresh()
 
+    async def _write_fan_reset(self,index,value):
+        response=await self._request(self.client.write_register,0,int(value),device_id=self.fans[index-1])
+        if response.isError():raise RuntimeError(f"Reset ventola fallito: {response}")
+        self.slow_cache.pop((index,0),None)
+        self.next_reset=0
+        self.next_alarm=0
+
     async def reset_fan(self,index,value):
-        async with self.lock:
-            await self.connect()
-            response=await self._request(self.client.write_register,0,int(value),device_id=self.fans[index-1])
-            if response.isError():raise RuntimeError(f"Reset ventola fallito: {response}")
-            self.slow_cache.pop((index,0),None)
-            self.next_reset=0
-            self.next_alarm=0
+        async with self.alarm_lock:
+            async with self.lock:
+                await self.connect()
+                await self._write_fan_reset(index,value)
+            event=self.fan_journal.active(self.fans[index-1])
+            if value and event:
+                self.fan_journal.update(event,reset=utc_now().isoformat(),tipo_reset='da switch HA',notifica=None)
+                await self._save_alarms()
         await self.async_request_refresh()

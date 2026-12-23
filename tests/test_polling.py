@@ -87,7 +87,7 @@ class PollTests(unittest.IsolatedAsyncioTestCase):
         data = dict(host='simulated', port=8899, interval=30, slave=6 if legacy else 1,
                     model='legacy' if legacy else 'current', fan_count=3, second_compressor=second)
         entry = SimpleNamespace(title='Test', data=data, entry_id='test')
-        return self.module.AriaboxCoordinator(None, entry)
+        return self.module.AriaboxCoordinator(MagicMock(), entry)
 
     async def test_poll_batches(self):
         for legacy, second, expected in [(True,False,[21,14,17,14]), (False,False,[23,17,20,17]),
@@ -220,3 +220,250 @@ class PollTests(unittest.IsolatedAsyncioTestCase):
             self.assertEqual(self.calls.count((slave,'input',31,1)),1)
             self.assertNotIn((1,3),data)
             self.assertNotIn((1,31),data)
+
+    async def test_isolated_failed_speed_read_recovers_without_warning(self):
+        c = self.make()
+        unit = c.client.units[1]
+        unit.read_input_registers = AsyncMock(side_effect=[
+            TimeoutError('first RPM read'), [642], [75], [0], [0]])
+        data = await c._async_update_data()
+        self.assertEqual(data[(1,3)],642)
+        self.assertEqual(data[(1,31)],75)
+        self.assertFalse(c.read_failures)
+        c.logger.warning.assert_not_called()
+        c.logger.info.assert_not_called()
+
+    async def test_both_rpm_reads_fail_then_recover(self):
+        c = self.make()
+        unit = c.client.units[1]
+        unit.words[3] = 612
+        self.assertEqual((await c._async_update_data())[(1,3)],612)
+        unit.failed.add(('input',3))
+        data = await c._async_update_data()
+        self.assertNotIn((1,3),data)
+        self.assertIn((1,31),data)
+        c.logger.warning.assert_called_once()
+        self.assertIn('dopo 2 tentativi',c.logger.warning.call_args.args[0])
+        self.assertEqual(c.fan_failed_cycles,{1:1})
+        unit.failed.clear()
+        unit.words[3] = 632
+        self.assertEqual((await c._async_update_data())[(1,3)],632)
+        c.logger.info.assert_called_once()
+        self.assertFalse(c.fan_failed_cycles)
+
+    async def test_recurring_recoveries_are_rate_limited_per_slave(self):
+        c = self.make()
+        for slave in [1,1,2,1,1,2,2]:
+            c._report_speed_retry(slave,None)
+            self.now+=30
+        self.assertEqual(c.logger.warning.call_count,2)
+        self.assertEqual([x.args[2] for x in c.logger.warning.call_args_list],[1,2])
+        self.now+=601
+        c._report_speed_retry(1,None)
+        self.assertEqual(c.logger.warning.call_count,2)
+        self.assertEqual(c.fan_recoveries[1][1],1)
+
+    async def test_power_and_meter_failures_still_warn_immediately(self):
+        c = self.make()
+        c.client.units[2].failed.add(('input',31))
+        c.client.units[5].failed.add(('holding',50780))
+        data = await c._async_update_data()
+        self.assertNotIn((2,31),data)
+        self.assertNotIn('energy',data)
+        self.assertEqual(c.logger.warning.call_count,2)
+        self.assertEqual(c.read_failures,{(2,'input',31):1,(5,'holding',50780):1})
+
+    def journal_test(self, legacy=True):
+        c = self.make(legacy)
+        c.alarm_store = AsyncMock()
+        alarms = import_module("poll_test.fan_alarms")
+        from datetime import datetime, timezone
+        self.module.utc_now = lambda: datetime.fromtimestamp(1800000000+self.now, timezone.utc)
+        self.module.dt_util.parse_datetime.side_effect=datetime.fromisoformat
+        self.module.dt_util.as_local.side_effect=lambda v: v
+        self.notifications = sys.modules['homeassistant.components'].persistent_notification
+        return c,alarms
+
+    async def test_history_rereads_and_power_loss_are_not_alarms(self):
+        for legacy, slave in ((True,1),(False,11)):
+            c,_ = self.journal_test(legacy)
+            unit=c.client.units[slave]
+            unit.failed.add(('input',31))
+            await c._async_update_data()
+            self.assertEqual(c.fan_journal.events,[])
+            unit.words.update({10:4,17:33})
+            self.now+=60
+            await c._async_update_data()
+            self.assertEqual(len(c.fan_journal.events),1)
+            event=c.fan_journal.events[0]
+            self.assertEqual((event['ventola'],event['reg10'],event['reg17']),(1,4,33))
+            self.now+=30
+            await c._async_update_data()
+            self.notifications.async_create.assert_not_called()
+            self.now+=30
+            await c._async_update_data()
+            self.notifications.async_create.assert_called_once()
+            self.now+=60
+            await c._async_update_data()
+            self.notifications.async_create.assert_called_once()
+            self.assertEqual(len(c.fan_journal.events),1)
+            self.assertFalse(any(row[1]=='write' for row in self.calls))
+            unit.words.update({10:0,17:0})
+            unit.failed.add(('input',17))
+            self.now+=60
+            await c._async_update_data()
+            self.assertNotIn('fine',event)
+            unit.failed.clear()
+            self.now+=60
+            await c._async_update_data()
+            self.assertEqual(event['esito'],'rientrato')
+            self.notifications.async_dismiss.assert_called_once()
+            self.notifications.reset_mock()
+
+    async def test_manual_reset_records_and_verifies_real_registers(self):
+        c,_ = self.journal_test()
+        unit=c.client.units[2]
+        unit.words.update({10:2,17:0})
+        await c._async_update_data()
+        self.assertFalse(any(row[1]=='write' for row in self.calls))
+        await c.reset_fan(2,1)
+        self.assertEqual(c.fan_journal.events[0]['tipo_reset'],'da switch HA')
+        unit.words[0]=0
+        self.now+=15
+        await c._async_update_data()
+        self.assertNotIn('fine',c.fan_journal.events[0])
+        self.assertIn('dopo il reset',self.notifications.async_create.call_args.args[1])
+        self.assertEqual(self.calls.count((2,'write',0,1)),1)
+
+    async def test_ddmp_all_codes_recovery_and_blocks_without_writes(self):
+        for legacy,slave in ((True,1),(False,11)):
+            for pair in [(1,0),(2,0),(3,0)]+[(4,n) for n in (1,32,33,34,49,50,51,52,113,255)]:
+                with self.subTest(legacy=legacy, pair=pair):
+                    c,alarms=self.journal_test(legacy)
+                    self.notifications.reset_mock()
+                    unit=c.client.units[slave]
+                    unit.words.update({10:pair[0],17:pair[1]})
+                    await c._async_update_data()
+                    event=c.fan_journal.active(slave)
+                    self.assertEqual(len(alarms.DDMP_CODES),13)
+                    self.assertIn(pair,alarms.DDMP_CODES)
+                    self.assertEqual(event['descrizione'],alarms.describe(pair)[0])
+                    blocking=pair in ((1,0),(2,0),(4,49),(4,50),(4,51),(4,255))
+                    self.assertEqual(self.notifications.async_create.call_count,int(blocking))
+                    self.now+=60
+                    await c._async_update_data()
+                    self.notifications.async_create.assert_called_once()
+                    self.assertIn(event['descrizione'],self.notifications.async_create.call_args.args[1])
+                    unit.words.update({10:0,17:0})
+                    self.now+=60
+                    await c._async_update_data()
+                    self.assertEqual(event['esito'],'rientrato')
+                    self.notifications.async_dismiss.assert_called_once()
+                    self.assertFalse(any(row[1]=='write' for row in self.calls))
+
+    async def test_restart_rechecks_active_block_without_duplicate_history(self):
+        c,_=self.journal_test()
+        c.client.units[1].words.update({10:4,17:49})
+        await c._async_update_data()
+        saved=c.alarm_store.async_save.await_args.args[0]
+        self.notifications.async_create.assert_called_once()
+        self.notifications.reset_mock()
+        c,_=self.journal_test()
+        c.alarm_store.async_load.return_value=saved
+        await c.async_load_alarms()
+        self.notifications.async_create.assert_not_called()
+        c.client.units[1].words.update({10:4,17:49})
+        for i in range(2):
+            self.now+=60
+            await c._async_update_data()
+        self.notifications.async_create.assert_called_once()
+        self.assertIn('Blocco DDMP',self.notifications.async_create.call_args.args[1])
+        self.assertEqual(len(c.fan_journal.events),1)
+        self.assertEqual(c.fan_journal.active(1)['inizio'],saved[0]['inizio'])
+        self.assertFalse(any(row[1]=='write' for row in self.calls))
+
+    async def test_transient_clears_across_restart_without_notification(self):
+        c,_=self.journal_test()
+        c.client.units[1].words.update({10:4,17:33})
+        await c._async_update_data()
+        saved=c.alarm_store.async_save.await_args.args[0]
+        self.assertIn('troppo bassa',saved[0]['descrizione'])
+        c,_=self.journal_test()
+        c.alarm_store.async_load.return_value=saved
+        await c.async_load_alarms()
+        self.now+=60
+        await c._async_update_data()
+        self.assertEqual(len(c.fan_journal.events),1)
+        self.assertEqual(c.fan_journal.events[0]['esito'],'rientrato')
+        self.notifications.async_create.assert_not_called()
+        self.assertFalse(any(row[1]=='write' for row in self.calls))
+
+    async def test_storage_error_incomplete_code_and_unknown_fault_never_reset(self):
+        c,_=self.journal_test()
+        unit=c.client.units[1]
+        unit.words.update({10:4,17:999})
+        unit.failed.add(('input',17))
+        c.alarm_store.async_save.side_effect=OSError('disk')
+        await c._async_update_data()
+        self.assertEqual(c.fan_journal.active(1)['gestione'],'incompleto')
+        self.assertTrue(c.fan_journal.dirty)
+        c.alarm_store.async_save.side_effect=None
+        unit.failed.clear()
+        self.now+=60
+        await c._async_update_data()
+        self.assertFalse(c.fan_journal.dirty)
+        self.assertEqual(c.fan_journal.active(1)['gestione'],'sconosciuto')
+        self.assertEqual(len(c.fan_journal.events),1)
+        self.notifications.async_create.assert_called_once()
+        self.assertFalse(any(row[1]=='write' for row in self.calls))
+
+    async def test_rpm_timeout_is_distinct_from_ddmp_communication_lock(self):
+        c,_=self.journal_test()
+        unit=c.client.units[1]
+        unit.failed.add(('input',3))
+        await c._async_update_data()
+        self.assertFalse(c.fan_journal.events)
+        self.notifications.async_create.assert_not_called()
+        unit.failed.clear()
+        unit.words.update({10:4,17:255})
+        self.now+=60
+        await c._async_update_data()
+        self.notifications.async_create.assert_called_once()
+        self.assertIn('4/255',self.notifications.async_create.call_args.args[1])
+        self.assertFalse(any(row[1]=='write' for row in self.calls))
+
+    async def test_history_retains_active_fault_and_bounds_finished_rows(self):
+        c,m=self.journal_test()
+        j=c.fan_journal
+        j.observe(1,1,(4,32),self.module.utc_now())
+        for i in range(30):
+            self.now+=60
+            j.observe(2,2,(4,31+i),self.module.utc_now())
+        self.assertEqual(len(j.events),m.MAX_EVENTS)
+        self.assertEqual(j.active(1)['reg17'],32)
+        self.assertEqual(j.active(2)['reg17'],60)
+        self.assertEqual(j.events[-2]['esito'],'cambiato')
+
+    async def test_forward_notification_only_for_confirmed_alarm_or_block(self):
+        c,_=self.journal_test()
+        fire=c.alarm_hass.bus.async_fire
+        c.client.units[1].words.update({10:4,17:33})
+        c.client.units[2].words.update({10:4,17:113})
+        await c._async_update_data()
+        fire.assert_not_called()
+        c.client.units[2].words.update({10:0,17:0})
+        c.client.units[3].words.update({10:2,17:0})
+        for i in range(3):
+            self.now+=60
+            await c._async_update_data()
+        self.assertEqual(fire.call_count,2)
+        for call,fan,code,status in zip(fire.call_args_list,[1,3],["4/33","2/0"],["persistente","blocco"]):
+            name,payload=call.args
+            self.assertEqual(name,'ariabox_event')
+            self.assertEqual(payload['type'],'fan_alert')
+            self.assertEqual(payload['stato'],status)
+            self.assertEqual(payload['ventola'],fan)
+            self.assertEqual(payload["title"],f"Test · Ventola {fan}")
+            self.assertIn(code,payload["message"])
+            self.assertIn('Prima rilevazione',payload["message"])
+        self.assertFalse(any(row[1]=='write' for row in self.calls))

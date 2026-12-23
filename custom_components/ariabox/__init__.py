@@ -23,6 +23,7 @@ async def async_setup_entry(hass,entry):
 
     coordinator=AriaboxCoordinator(hass,entry)
     try:
+        await coordinator.async_load_alarms()
         await coordinator.async_load_defrost()
         await coordinator.async_config_entry_first_refresh()
     except Exception:

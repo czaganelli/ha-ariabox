@@ -2,6 +2,14 @@
 
 Storico cumulativo delle release pubblicate, dalla più recente. Le funzionalità pianificate non sono considerate pubblicate. Aggiornare questo stesso file a ogni release.
 
+## 0.6.1 — 2026-12-23
+
+- Legacy e Current riconoscono 13 codici delle ventole DDMP. Il sensore Storico allarmi ventole conserva fino a 20 episodi per Ariabox con codice, orari, eventuale comando di reset e rientro.
+- Home Assistant avvisa subito per blocchi e codici sconosciuti. Per gli altri allarmi attende la verifica alla lettura successiva. L’evento `ariabox_event` consente di inoltrare gli avvisi al telefono con l’esempio nel README.
+- Il riavvio automatico resta affidato alla ventola. Il reset generale resta manuale e può riavviare il motore. Disattivare le vecchie automazioni che forzano il reset a ogni allarme.
+- I log Legacy distinguono i timeout sui giri recuperati al secondo tentativo dalle mancate risposte ripetute.
+- Riavviare Home Assistant dopo l’aggiornamento. Per vedere lo storico nella dashboard aggiornare Ariabox Card alla versione 1.3.1.
+
 ## 0.6.0 — 2026-12-22
 
 - Le scritture possono passare tra due letture del ciclo. Una conferma aggiornata prevale sul valore letto prima del comando.
